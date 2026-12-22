@@ -2,18 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { xdr, scValToNative, StrKey, nativeToScVal } from '@stellar/stellar-sdk';
 import { MarketContract, DeployArgs } from '../../src/contracts/market/contract.js';
 import { OrderKind, VaultOrderKind, MarketConfig } from '../../src/contracts/market/types.js';
+import { bytesOf, createArgsOf, invokeArgsOf, mapOf, symOf } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const USER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
 const KEEPER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 3));
 
 function decodeInvoke(operation: string) {
-    const body = xdr.Operation.fromXDR(operation, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(operation);
     return {
-        fn: invoke.functionName().toString(),
-        rawArgs: invoke.args(),
-        args: invoke.args().map((arg) => scValToNative(arg)),
+        fn: invoke.functionName.toString(),
+        rawArgs: invoke.args,
+        args: invoke.args.map((arg) => scValToNative(arg)),
     };
 }
 
@@ -75,12 +75,12 @@ describe('MarketContract', () => {
         // (user, is_long, kind, notional, margin, trigger_price, price_bound, expiration)
         expect(args).toEqual([USER, true, 1, 100n, 10n, 55n, 200n, 12345]);
         expect(rawArgs).toHaveLength(8);
-        expect(rawArgs[1].switch().name).toBe('scvBool');
+        expect(rawArgs[1].type).toBe('scvBool');
         // kind crosses the ABI as a plain u32, matching order.rs #[repr(u32)]
-        expect(rawArgs[2].switch().name).toBe('scvU32');
-        expect(rawArgs[2].u32()).toBe(1);
-        expect(rawArgs[3].switch().name).toBe('scvI128');
-        expect(rawArgs[7].switch().name).toBe('scvU32');
+        expect(rawArgs[2].type).toBe('scvU32');
+        expect(scValToNative(rawArgs[2])).toBe(1);
+        expect(rawArgs[3].type).toBe('scvI128');
+        expect(rawArgs[7].type).toBe('scvU32');
     });
 
     it('createOrderCall encodes identically to createOrder', () => {
@@ -121,8 +121,8 @@ describe('MarketContract', () => {
             const { rawArgs } = decodeInvoke(
                 contract.createOrder(USER, true, kind, 1n, 1n, 0n, 0n, 1),
             );
-            expect(rawArgs[2].switch().name).toBe('scvU32');
-            expect(rawArgs[2].u32()).toBe(discriminant);
+            expect(rawArgs[2].type).toBe('scvU32');
+            expect(scValToNative(rawArgs[2])).toBe(discriminant);
         }
     });
 
@@ -132,8 +132,8 @@ describe('MarketContract', () => {
         );
         expect(fn).toBe('create_vault_order');
         expect(args).toEqual([USER, 1, 500n, 490n]);
-        expect(rawArgs[1].switch().name).toBe('scvU32');
-        expect(rawArgs[3].switch().name).toBe('scvI128');
+        expect(rawArgs[1].type).toBe('scvU32');
+        expect(rawArgs[3].type).toBe('scvI128');
     });
 
     it('executeOrder carries the price bytes', () => {
@@ -161,14 +161,14 @@ describe('MarketContract', () => {
         const { fn, args } = decodeInvoke(contract.getOrderCounter(USER));
         expect(fn).toBe('get_order_counter');
         expect(args).toEqual([USER]);
-        const raw = xdr.ScVal.scvU32(17).toXDR('base64');
+        const raw = xdr.ScVal.scvU32(17).toXdr('base64');
         expect(MarketContract.parsers.getOrderCounter(raw)).toBe(17);
     });
 
     it('setConfig embeds the alphabetical 34-key config map', () => {
         const { fn, rawArgs } = decodeInvoke(contract.setConfig(makeConfig()));
         expect(fn).toBe('set_config');
-        const keys = rawArgs[0].map()!.map((mapEntry) => mapEntry.key().sym().toString());
+        const keys = mapOf(rawArgs[0]).map((mapEntry) => symOf(mapEntry.key));
         expect(keys).toHaveLength(34);
         expect(keys).toEqual([...keys].sort());
         expect(keys[0]).toBe('adl_clear_target');
@@ -176,12 +176,12 @@ describe('MarketContract', () => {
     });
 
     it('parsers.createOrder decodes a u32 ScVal', () => {
-        const raw = xdr.ScVal.scvU32(42).toXDR('base64');
+        const raw = xdr.ScVal.scvU32(42).toXdr('base64');
         expect(MarketContract.parsers.createOrder(raw)).toBe(42);
     });
 
     it('parsers.cancelOrder decodes the i128 refund', () => {
-        const raw = nativeToScVal(1234n, { type: 'i128' }).toXDR('base64');
+        const raw = nativeToScVal(1234n, { type: 'i128' }).toXdr('base64');
         expect(MarketContract.parsers.cancelOrder(raw)).toBe(1234n);
     });
 
@@ -199,7 +199,7 @@ describe('MarketContract', () => {
             entry('notional', i128Val(4n)),
             entry('price_bound', i128Val(5n)),
             entry('trigger_price', i128Val(6n)),
-        ]).toXDR('base64');
+        ]).toXdr('base64');
         expect(MarketContract.parsers.getOrder(raw).execFee).toBe(7n);
     });
 
@@ -213,7 +213,7 @@ describe('MarketContract', () => {
             entry('exec_fee', i128Val(5n)),
             entry('kind', xdr.ScVal.scvU32(1)),
             entry('min_out', i128Val(3n)),
-        ]).toXDR('base64');
+        ]).toXdr('base64');
         expect(MarketContract.parsers.getVaultOrder(raw).minOut).toBe(3n);
     });
 
@@ -234,7 +234,7 @@ describe('MarketContract', () => {
             entry('tokens', i128Val(8n)),
             entry('unlocks_at', u64Val(9n)),
         ]);
-        const parsed = MarketContract.parsers.getPosition(positionScVal.toXDR('base64'));
+        const parsed = MarketContract.parsers.getPosition(positionScVal.toXdr('base64'));
         expect(parsed).toEqual({
             borrowingIdx: 1n,
             margin: 2n,
@@ -266,18 +266,13 @@ describe('MarketContract', () => {
             undefined,
             'hex',
         );
-        const decoded = xdr.Operation.fromXDR(operation, 'base64');
-        const createContract = decoded
-            .body()
-            .invokeHostFunctionOp()
-            .hostFunction()
-            .createContractV2();
-        const constructorArgs = createContract.constructorArgs();
+        const createContract = createArgsOf(operation);
+        const constructorArgs = createContract.constructorArgs;
         expect(constructorArgs).toHaveLength(7);
         // feed_id crosses as BytesN<32>.
-        expect(constructorArgs[5].switch().name).toBe('scvBytes');
-        expect(Buffer.from(constructorArgs[5].bytes())).toEqual(feedId);
-        expect(constructorArgs[6].map()!).toHaveLength(34);
+        expect(constructorArgs[5].type).toBe('scvBytes');
+        expect(Buffer.from(bytesOf(constructorArgs[5]))).toEqual(feedId);
+        expect(mapOf(constructorArgs[6])).toHaveLength(34);
     });
 
     it('static deploy rejects a feed id that is not 32 bytes', () => {

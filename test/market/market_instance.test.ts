@@ -76,7 +76,8 @@ describe('parseMarketInstance', () => {
         // Forward compatibility: a contract upgrade that adds a storage key must
         // not break every client reading the instance.
         const extended = contractInstance([
-            ...(marketInstanceScVal(wiring).instance().storage() ?? []),
+            ...(xdr.expectUnionVariant(marketInstanceScVal(wiring), 'scvContractInstance').instance
+                .storage ?? []),
             new xdr.ScMapEntry({ key: unitKey('SomeFutureKey'), val: xdr.ScVal.scvU32(1) }),
         ]);
         expect(() => parseMarketInstance(extended)).not.toThrow();

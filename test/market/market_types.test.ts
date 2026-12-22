@@ -17,6 +17,7 @@ import {
     MarketConfig,
 } from '../../src/contracts/market/types.js';
 import { MarketStateError } from '../../src/entries.js';
+import { mapOf, symOf } from '../helpers/xdr.js';
 
 // Each field gets a unique value, numbered in the declaration order of
 // zenex-contracts/market/src/trading/config.rs (101 = keeper_rate, the
@@ -139,13 +140,13 @@ describe('trading_types', () => {
     describe('marketConfigToScVal', () => {
         it('emits exactly the 34 config.rs keys in alphabetical order', () => {
             const configScVal = marketConfigToScVal(makeDistinctConfig());
-            const keys = configScVal.map()!.map((mapEntry) => mapEntry.key().sym().toString());
+            const keys = mapOf(configScVal).map((mapEntry) => symOf(mapEntry.key));
             expect(keys).toEqual(EXPECTED_CONFIG_KEYS);
         });
 
         it('drops the retired v1 keys', () => {
             const configScVal = marketConfigToScVal(makeDistinctConfig());
-            const keys = configScVal.map()!.map((mapEntry) => mapEntry.key().sym().toString());
+            const keys = mapOf(configScVal).map((mapEntry) => symOf(mapEntry.key));
             for (const retiredKey of [
                 'deposit_lock',
                 'impact_divisor',
@@ -159,11 +160,11 @@ describe('trading_types', () => {
 
         it('encodes the two lock fields as u64 and everything else as i128', () => {
             const configScVal = marketConfigToScVal(makeDistinctConfig());
-            for (const mapEntry of configScVal.map()!) {
-                const key = mapEntry.key().sym().toString();
+            for (const mapEntry of mapOf(configScVal)) {
+                const key = symOf(mapEntry.key);
                 const expectedType =
                     key === 'notional_lock' || key === 'redeem_lock' ? 'scvU64' : 'scvI128';
-                expect(mapEntry.val().switch().name, `value type of ${key}`).toBe(expectedType);
+                expect(mapEntry.val.type, `value type of ${key}`).toBe(expectedType);
             }
         });
 

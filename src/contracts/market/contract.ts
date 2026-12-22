@@ -80,58 +80,59 @@ export class MarketContract extends Contract {
         upgrade: () => {},
         // --- Ownable ---
         getOwner: (result: string): string | undefined =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')) ?? undefined,
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')) ?? undefined,
         transferOwnership: () => {},
         acceptOwnership: () => {},
         renounceOwnership: () => {},
         // --- trader / keeper (numeric) ---
-        createOrder: (result: string): u32 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        cancelOrder: (result: string): i128 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        createOrder: (result: string): u32 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        cancelOrder: (result: string): i128 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         createVaultOrder: (result: string): u32 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         cancelVaultOrder: (result: string): i128 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        claimCredit: (result: string): i128 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        executeOrder: (result: string): i128 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        claimCredit: (result: string): i128 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        executeOrder: (result: string): i128 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         executeLiquidation: (result: string): i128 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        executeAdl: (result: string): i128 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        executeAdl: (result: string): i128 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         executeVaultOrder: (result: string): i128 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         getClaimableCredit: (result: string): i128 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         // --- struct-decoding views ---
         updateAdlState: (result: string): AdlState =>
-            parseAdlState(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseAdlState(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         getAdl: (result: string): AdlState =>
-            parseAdlState(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseAdlState(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         accrue: (result: string): MarketData =>
-            parseMarketData(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseMarketData(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         getMarketData: (result: string): MarketData =>
-            parseMarketData(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseMarketData(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         getPosition: (result: string): Position =>
-            parsePosition(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parsePosition(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         // A missing order traps OrderNotFound (730) on-chain; the result here
         // is always a stored row.
         getOrder: (result: string): Order =>
-            parseOrder(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseOrder(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         // A missing vault order traps VaultOrderNotFound (750) on-chain; the
         // result here is always a stored row.
         getVaultOrder: (result: string): VaultOrder =>
-            parseVaultOrder(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseVaultOrder(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         getConfig: (result: string): MarketConfig =>
-            parseMarketConfig(scValToNative(xdr.ScVal.fromXDR(result, 'base64'))),
+            parseMarketConfig(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
         // --- plain scalar / address / tuple views (passthrough) ---
-        getStatus: (result: string): u32 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        getStatus: (result: string): u32 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         getOrderCounter: (result: string): u32 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        getToken: (result: string): string => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        getVault: (result: string): string => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        getTreasury: (result: string): string => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        getOracle: (result: string): string => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        getToken: (result: string): string => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        getVault: (result: string): string => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        getTreasury: (result: string): string => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        getOracle: (result: string): string => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         getRetirement: (result: string): [i128, u64] | undefined =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')) ?? undefined,
-        getFeed: (result: string): Buffer => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')) ?? undefined,
+        getFeed: (result: string): Buffer =>
+            Buffer.from(scValToNative(xdr.ScVal.fromXdr(result, 'base64'))),
     };
 
     /**
@@ -168,7 +169,7 @@ export class MarketContract extends Contract {
                 xdr.ScVal.scvBytes(feedIdBuffer(args.feedId)),
                 marketConfigToScVal(args.config),
             ],
-        }).toXDR('base64');
+        }).toXdr('base64');
     }
 
     // ============================================================
@@ -192,7 +193,7 @@ export class MarketContract extends Contract {
      *   without a same-ledger accrual on a market that is not `Frozen`.
      */
     setConfig(config: MarketConfig): string {
-        return this.call('set_config', marketConfigToScVal(config)).toXDR('base64');
+        return this.call('set_config', marketConfigToScVal(config)).toXdr('base64');
     }
 
     /**
@@ -206,7 +207,7 @@ export class MarketContract extends Contract {
      * - MarketNotCleared (706) on `Status::Retired` while any position remains open.
      */
     setStatus(status: u32): string {
-        return this.call('set_status', xdr.ScVal.scvU32(status)).toXDR('base64');
+        return this.call('set_status', xdr.ScVal.scvU32(status)).toXdr('base64');
     }
 
     /**
@@ -223,7 +224,7 @@ export class MarketContract extends Contract {
      * - InvalidPrice (701) if `price` <= 0.
      */
     setTerminalPrice(price: i128): string {
-        return this.call('set_terminal_price', nativeToScVal(price, { type: 'i128' })).toXDR(
+        return this.call('set_terminal_price', nativeToScVal(price, { type: 'i128' })).toXdr(
             'base64',
         );
     }
@@ -291,7 +292,7 @@ export class MarketContract extends Contract {
             priceBound,
             expiration,
         );
-        return this.call(call.func, ...call.args).toXDR('base64');
+        return this.call(call.func, ...call.args).toXdr('base64');
     }
 
     /**
@@ -343,7 +344,7 @@ export class MarketContract extends Contract {
      */
     cancelOrder(user: string, id: u32): string {
         const call = this.cancelOrderCall(user, id);
-        return this.call(call.func, ...call.args).toXDR('base64');
+        return this.call(call.func, ...call.args).toXdr('base64');
     }
 
     /**
@@ -394,7 +395,7 @@ export class MarketContract extends Contract {
      */
     createVaultOrder(user: string, kind: VaultOrderKind, amount: i128, minOut: i128): string {
         const call = this.createVaultOrderCall(user, kind, amount, minOut);
-        return this.call(call.func, ...call.args).toXDR('base64');
+        return this.call(call.func, ...call.args).toXdr('base64');
     }
 
     /**
@@ -434,7 +435,7 @@ export class MarketContract extends Contract {
      */
     cancelVaultOrder(user: string, id: u32): string {
         const call = this.cancelVaultOrderCall(user, id);
-        return this.call(call.func, ...call.args).toXDR('base64');
+        return this.call(call.func, ...call.args).toXdr('base64');
     }
 
     /**
@@ -472,7 +473,7 @@ export class MarketContract extends Contract {
      *   holds nothing to pay it with.
      */
     claimCredit(user: string): string {
-        return this.call('claim_credit', Address.fromString(user).toScVal()).toXDR('base64');
+        return this.call('claim_credit', Address.fromString(user).toScVal()).toXdr('base64');
     }
 
     // ============================================================
@@ -527,7 +528,7 @@ export class MarketContract extends Contract {
             Address.fromString(user).toScVal(),
             xdr.ScVal.scvU32(id),
             xdr.ScVal.scvBytes(priceBuffer(price)),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -567,7 +568,7 @@ export class MarketContract extends Contract {
             Address.fromString(user).toScVal(),
             xdr.ScVal.scvBool(isLong),
             xdr.ScVal.scvBytes(priceBuffer(price)),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -592,7 +593,7 @@ export class MarketContract extends Contract {
      * - MarketFrozen (704) if the market status is `Frozen` or `Retired`.
      */
     updateAdlState(price: Buffer | Uint8Array): string {
-        return this.call('update_adl_state', xdr.ScVal.scvBytes(priceBuffer(price))).toXDR(
+        return this.call('update_adl_state', xdr.ScVal.scvBytes(priceBuffer(price))).toXdr(
             'base64',
         );
     }
@@ -652,7 +653,7 @@ export class MarketContract extends Contract {
             xdr.ScVal.scvBool(isLong),
             nativeToScVal(amount, { type: 'i128' }),
             xdr.ScVal.scvBytes(priceBuffer(price)),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -707,7 +708,7 @@ export class MarketContract extends Contract {
             Address.fromString(user).toScVal(),
             xdr.ScVal.scvU32(id),
             xdr.ScVal.scvBytes(priceBuffer(price)),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -733,7 +734,7 @@ export class MarketContract extends Contract {
      * - MarketFrozen (704) if the market status is `Frozen` or `Retired`.
      */
     accrue(price: Buffer | Uint8Array): string {
-        return this.call('accrue', xdr.ScVal.scvBytes(priceBuffer(price))).toXDR('base64');
+        return this.call('accrue', xdr.ScVal.scvBytes(priceBuffer(price))).toXdr('base64');
     }
 
     // ============================================================
@@ -742,12 +743,12 @@ export class MarketContract extends Contract {
 
     /** Read the market configuration. */
     getConfig(): string {
-        return this.call('get_config').toXDR('base64');
+        return this.call('get_config').toXdr('base64');
     }
 
     /** Read the market state, as of its last accrual. */
     getMarketData(): string {
-        return this.call('get_market_data').toXDR('base64');
+        return this.call('get_market_data').toXdr('base64');
     }
 
     /**
@@ -761,7 +762,7 @@ export class MarketContract extends Contract {
             'get_position',
             Address.fromString(user).toScVal(),
             xdr.ScVal.scvBool(isLong),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -779,12 +780,12 @@ export class MarketContract extends Contract {
             'get_order',
             Address.fromString(user).toScVal(),
             xdr.ScVal.scvU32(id),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /** Read the contract operational status, as its `Status` `u32` discriminant. */
     getStatus(): string {
-        return this.call('get_status').toXDR('base64');
+        return this.call('get_status').toXdr('base64');
     }
 
     /**
@@ -802,7 +803,7 @@ export class MarketContract extends Contract {
             'get_vault_order',
             Address.fromString(user).toScVal(),
             xdr.ScVal.scvU32(id),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -813,12 +814,12 @@ export class MarketContract extends Contract {
      *   shared between trade and vault orders (`1` means none allocated yet).
      */
     getOrderCounter(user: string): string {
-        return this.call('get_order_counter', Address.fromString(user).toScVal()).toXDR('base64');
+        return this.call('get_order_counter', Address.fromString(user).toScVal()).toXdr('base64');
     }
 
     /** Read the ADL state, zeroed until the first recompute. */
     getAdl(): string {
-        return this.call('get_adl').toXDR('base64');
+        return this.call('get_adl').toXdr('base64');
     }
 
     /**
@@ -830,29 +831,29 @@ export class MarketContract extends Contract {
      *   pool holds, so `claimCredit` can pay less than this balance.
      */
     getClaimableCredit(user: string): string {
-        return this.call('get_claimable_credit', Address.fromString(user).toScVal()).toXDR(
+        return this.call('get_claimable_credit', Address.fromString(user).toScVal()).toXdr(
             'base64',
         );
     }
 
     /** Read the settlement token address. */
     getToken(): string {
-        return this.call('get_token').toXDR('base64');
+        return this.call('get_token').toXdr('base64');
     }
 
     /** Read the strategy-vault address backing this market. */
     getVault(): string {
-        return this.call('get_vault').toXDR('base64');
+        return this.call('get_vault').toXdr('base64');
     }
 
     /** Read the treasury address (the protocol fee sink). */
     getTreasury(): string {
-        return this.call('get_treasury').toXDR('base64');
+        return this.call('get_treasury').toXdr('base64');
     }
 
     /** Read the oracle contract address. */
     getOracle(): string {
-        return this.call('get_oracle').toXDR('base64');
+        return this.call('get_oracle').toXdr('base64');
     }
 
     /**
@@ -866,7 +867,7 @@ export class MarketContract extends Contract {
      *   seconds).
      */
     getRetirement(): string {
-        return this.call('get_retirement').toXDR('base64');
+        return this.call('get_retirement').toXdr('base64');
     }
 
     /**
@@ -876,7 +877,7 @@ export class MarketContract extends Contract {
      * - The constructor-set 32-byte price stream id (`BytesN<32>`).
      */
     getFeed(): string {
-        return this.call('get_feed').toXDR('base64');
+        return this.call('get_feed').toXdr('base64');
     }
 
     // ============================================================
@@ -901,7 +902,7 @@ export class MarketContract extends Contract {
             'upgrade',
             xdr.ScVal.scvBytes(hash),
             Address.fromString(operator).toScVal(),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -910,7 +911,7 @@ export class MarketContract extends Contract {
 
     /** Read the current owner. `undefined` means ownership was renounced. */
     getOwner(): string {
-        return this.call('get_owner').toXDR('base64');
+        return this.call('get_owner').toXdr('base64');
     }
 
     /**
@@ -935,7 +936,7 @@ export class MarketContract extends Contract {
             'transfer_ownership',
             Address.fromString(newOwner).toScVal(),
             xdr.ScVal.scvU32(liveUntilLedger),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -946,7 +947,7 @@ export class MarketContract extends Contract {
      * - TransferExpired (2203) if the transfer's `liveUntilLedger` has passed.
      */
     acceptOwnership(): string {
-        return this.call('accept_ownership').toXDR('base64');
+        return this.call('accept_ownership').toXdr('base64');
     }
 
     /**
@@ -961,6 +962,6 @@ export class MarketContract extends Contract {
      * - OwnershipTransferInProgress (2101) if an unexpired transfer is pending.
      */
     renounceOwnership(): string {
-        return this.call('renounce_ownership').toXDR('base64');
+        return this.call('renounce_ownership').toXdr('base64');
     }
 }

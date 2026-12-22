@@ -4,6 +4,7 @@ import { MarketRouterContract } from '../../src/contracts/router/contract.js';
 import { Call, createOrderCall, parseCallOutcome } from '../../src/contracts/router/types.js';
 import { MarketContract } from '../../src/contracts/market/contract.js';
 import { OrderKind } from '../../src/contracts/market/types.js';
+import { invokeArgsOf } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const TRADING = StrKey.encodeContract(Buffer.alloc(32, 4));
@@ -11,12 +12,11 @@ const USER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
 const KEEPER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 3));
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
-        rawArgs: invoke.args(),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map((a) => scValToNative(a)),
+        rawArgs: invoke.args,
     };
 }
 
@@ -113,11 +113,11 @@ describe('MarketRouterContract', () => {
         expect(routerCall).toEqual(helperCall);
         expect(routerCall.contract).toBe(TRADING);
         expect(routerCall.func).toBe('create_order');
-        expect(routerCall.args.map((a) => a.toXDR('base64'))).toEqual(
-            direct.args.map((a) => a.toXDR('base64')),
+        expect(routerCall.args.map((a) => a.toXdr('base64'))).toEqual(
+            direct.args.map((a) => a.toXdr('base64')),
         );
         // kind rides as scvU32 (position 2 of the create_order tuple).
-        expect(routerCall.args[2].switch().name).toBe('scvU32');
+        expect(routerCall.args[2].type).toBe('scvU32');
     });
 
     it('buildCall + multicall round-trip: decode op, assert nested call vec', () => {
@@ -167,12 +167,12 @@ describe('MarketRouterContract', () => {
 
     it('parsers.multicall passes through raw scValToNative array', () => {
         const inner = xdr.ScVal.scvVec([xdr.ScVal.scvU32(1), xdr.ScVal.scvU32(2)]);
-        const raw = inner.toXDR('base64');
+        const raw = inner.toXdr('base64');
         expect(MarketRouterContract.parsers.multicall(raw)).toEqual([1, 2]);
     });
 
     it('parsers.multicallTry splits a vec of raw Vals into CallOutcome[]', () => {
-        const raw = xdr.ScVal.scvVec([nativeI128(5n)]).toXDR('base64');
+        const raw = xdr.ScVal.scvVec([nativeI128(5n)]).toXdr('base64');
         expect(MarketRouterContract.parsers.multicallTry(raw)).toEqual([
             { ok: true, value: 5n, error: 0 },
         ]);
@@ -180,7 +180,7 @@ describe('MarketRouterContract', () => {
 
     it('parsers.createAndFill passes the Vec<Val> through raw: results[0] = order id, last = payout', () => {
         // Single-create batch: [ create_order id (u32), fill payout (i128) ].
-        const raw = xdr.ScVal.scvVec([xdr.ScVal.scvU32(3), nativeI128(10n)]).toXDR('base64');
+        const raw = xdr.ScVal.scvVec([xdr.ScVal.scvU32(3), nativeI128(10n)]).toXdr('base64');
         const results = MarketRouterContract.parsers.createAndFill(raw);
         expect(results).toEqual([3, 10n]);
         expect(results[0]).toBe(3); // order id
@@ -189,7 +189,7 @@ describe('MarketRouterContract', () => {
 
     it('parsers.createAndTryFill splits into CallOutcome[]: last outcome filled vs rested', () => {
         // Filled: last element is the payout Val.
-        const filled = xdr.ScVal.scvVec([xdr.ScVal.scvU32(3), nativeI128(10n)]).toXDR('base64');
+        const filled = xdr.ScVal.scvVec([xdr.ScVal.scvU32(3), nativeI128(10n)]).toXdr('base64');
         expect(MarketRouterContract.parsers.createAndTryFill(filled)).toEqual([
             { ok: true, value: 3, error: 0 },
             { ok: true, value: 10n, error: 0 },
@@ -197,7 +197,7 @@ describe('MarketRouterContract', () => {
 
         // Rested: last element is a host Error value (the fill did not land).
         const err = xdr.ScVal.scvError(xdr.ScError.sceContract(731));
-        const rested = xdr.ScVal.scvVec([xdr.ScVal.scvU32(3), err]).toXDR('base64');
+        const rested = xdr.ScVal.scvVec([xdr.ScVal.scvU32(3), err]).toXdr('base64');
         const outcomes = MarketRouterContract.parsers.createAndTryFill(rested);
         expect(outcomes[0]).toEqual({ ok: true, value: 3, error: 0 }); // order id created
         expect(outcomes[outcomes.length - 1]).toEqual({ ok: false, value: undefined, error: 731 });

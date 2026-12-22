@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { xdr, scValToNative, StrKey } from '@stellar/stellar-sdk';
+import { scValToNative, StrKey } from '@stellar/stellar-sdk';
 import { VaultContract, VaultConstructorArgs } from '../../src/contracts/vault/contract.js';
+import { createArgsOf, invokeArgsOf } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const DEPLOYER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -11,11 +12,10 @@ const ASSET = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 5));
 const STRATEGY = StrKey.encodeContract(Buffer.alloc(32, 6));
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map((a) => scValToNative(a)),
     };
 }
 
@@ -71,13 +71,8 @@ describe('VaultContract strategy surface', () => {
             strategy: STRATEGY,
         };
         const op = VaultContract.deploy(DEPLOYER, Buffer.alloc(32, 9), args, undefined, 'hex');
-        const decoded = xdr.Operation.fromXDR(op, 'base64');
-        const createContract = decoded
-            .body()
-            .invokeHostFunctionOp()
-            .hostFunction()
-            .createContractV2();
-        const ctorArgs = createContract.constructorArgs();
+        const createContract = createArgsOf(op);
+        const ctorArgs = createContract.constructorArgs;
         expect(ctorArgs).toHaveLength(4);
         const native = ctorArgs.map((a) => scValToNative(a));
         expect(native).toEqual(['Vault Shares', 'vTKN', ASSET, STRATEGY]);

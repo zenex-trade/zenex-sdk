@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { xdr, scValToNative, StrKey, Address } from '@stellar/stellar-sdk';
 import { FactoryContract, FactoryConstructorArgs } from '../../src/contracts/factory/contract.js';
 import { MarketConfig } from '../../src/contracts/market/types.js';
+import { bytesOf, createArgsOf, invokeArgsOf, mapOf, nativeArg, symOf } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const ADMIN = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -14,12 +15,11 @@ const TRADING = StrKey.encodeContract(Buffer.alloc(32, 6));
 const VAULT = StrKey.encodeContract(Buffer.alloc(32, 7));
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
-        rawArgs: invoke.args(),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map(nativeArg),
+        rawArgs: invoke.args,
     };
 }
 
@@ -126,7 +126,7 @@ describe('FactoryContract', () => {
         expect(args[1]).toEqual(salt);
         expect(args[2]).toBe(TOKEN);
         expect(args[3]).toBe(ORACLE);
-        expect(rawArgs[4].switch().name).toBe('scvBytes');
+        expect(rawArgs[4].type).toBe('scvBytes');
         expect(Buffer.from(args[4])).toEqual(FEED_ID);
         expect(args[6]).toBe('Vault Shares');
         expect(args[7]).toBe('vTKN');
@@ -144,8 +144,8 @@ describe('FactoryContract', () => {
             'vTKN',
         );
         const { rawArgs } = decodeInvoke(op);
-        expect(rawArgs[4].switch().name).toBe('scvBytes');
-        expect(Buffer.from(rawArgs[4].bytes())).toEqual(FEED_ID);
+        expect(rawArgs[4].type).toBe('scvBytes');
+        expect(Buffer.from(bytesOf(rawArgs[4]))).toEqual(FEED_ID);
     });
 
     it('encodes the 34-field config map in alphabetical key order with the right values', () => {
@@ -161,10 +161,10 @@ describe('FactoryContract', () => {
         );
         const { rawArgs } = decodeInvoke(op);
 
-        const configMap = rawArgs[5].map();
+        const configMap = mapOf(rawArgs[5]);
         expect(configMap).toBeDefined();
         // XDR map entry order is the on-chain contract's alphabetical order.
-        const encodedKeys = configMap!.map((entry) => entry.key().sym().toString());
+        const encodedKeys = configMap!.map((entry) => symOf(entry.key));
         expect(encodedKeys).toEqual(EXPECTED_CONFIG_ENTRIES.map(([key]) => key));
 
         const native = scValToNative(rawArgs[5]) as Record<string, bigint>;
@@ -174,10 +174,10 @@ describe('FactoryContract', () => {
 
         // The two u64 duration fields encode as scvU64, everything else as i128.
         for (const entry of configMap!) {
-            const key = entry.key().sym().toString();
+            const key = symOf(entry.key);
             const expectedType =
                 key === 'notional_lock' || key === 'redeem_lock' ? 'scvU64' : 'scvI128';
-            expect(entry.val().switch().name, `config field ${key}`).toBe(expectedType);
+            expect(entry.val.type, `config field ${key}`).toBe(expectedType);
         }
     });
 
@@ -186,7 +186,7 @@ describe('FactoryContract', () => {
             Address.fromString(TRADING).toScVal(),
             Address.fromString(VAULT).toScVal(),
         ]);
-        const [trading, vault] = FactoryContract.parsers.deployMarket(tuple.toXDR('base64'));
+        const [trading, vault] = FactoryContract.parsers.deployMarket(tuple.toXdr('base64'));
         expect(String(trading)).toBe(TRADING);
         expect(String(vault)).toBe(VAULT);
     });
@@ -196,7 +196,7 @@ describe('FactoryContract', () => {
         const { fn, args } = decodeInvoke(op);
         expect(fn).toBe('is_deployed');
         expect(args).toEqual([TRADING]);
-        expect(FactoryContract.parsers.isDeployed(xdr.ScVal.scvBool(true).toXDR('base64'))).toBe(
+        expect(FactoryContract.parsers.isDeployed(xdr.ScVal.scvBool(true).toXdr('base64'))).toBe(
             true,
         );
     });
@@ -211,19 +211,14 @@ describe('FactoryContract', () => {
             },
         };
         const op = FactoryContract.deploy(ADMIN, Buffer.alloc(32, 9), args, undefined, 'hex');
-        const decoded = xdr.Operation.fromXDR(op, 'base64');
-        const createContract = decoded
-            .body()
-            .invokeHostFunctionOp()
-            .hostFunction()
-            .createContractV2();
-        const ctorArgs = createContract.constructorArgs();
+        const createContract = createArgsOf(op);
+        const ctorArgs = createContract.constructorArgs;
         expect(ctorArgs).toHaveLength(2);
         expect(scValToNative(ctorArgs[0])).toBe(ADMIN);
 
-        const initMetaMap = ctorArgs[1].map();
+        const initMetaMap = mapOf(ctorArgs[1]);
         expect(initMetaMap).toBeDefined();
-        const keys = initMetaMap!.map((entry) => entry.key().sym().toString());
+        const keys = initMetaMap!.map((entry) => symOf(entry.key));
         expect(keys).toEqual(['market_hash', 'treasury', 'vault_hash']);
 
         const native = scValToNative(ctorArgs[1]);
@@ -249,7 +244,7 @@ describe('FactoryContract', () => {
         });
         const { fn, rawArgs, args } = decodeInvoke(op);
         expect(fn).toBe('set_init_meta');
-        const keys = rawArgs[0].map()!.map((entry) => entry.key().sym().toString());
+        const keys = mapOf(rawArgs[0]).map((entry) => symOf(entry.key));
         expect(keys).toEqual(['market_hash', 'treasury', 'vault_hash']);
         expect(Buffer.from(args[0].market_hash)).toEqual(Buffer.alloc(32, 3));
         expect(args[0].treasury).toBe(TREASURY);
@@ -265,7 +260,7 @@ describe('FactoryContract', () => {
         expect(decodeInvoke(contract.acceptOwnership()).fn).toBe('accept_ownership');
         expect(decodeInvoke(contract.renounceOwnership()).fn).toBe('renounce_ownership');
         expect(
-            FactoryContract.parsers.getOwner(xdr.ScVal.scvVoid().toXDR('base64')),
+            FactoryContract.parsers.getOwner(xdr.ScVal.scvVoid().toXdr('base64')),
         ).toBeUndefined();
     });
 });

@@ -74,18 +74,18 @@ export class FactoryContract extends Contract {
     static readonly parsers = {
         /** Returns the deployed `[market, vault]` address pair. */
         deployMarket: (result: string): [string, string] =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         /** Returns whether the queried market address was deployed by this factory. */
-        isDeployed: (result: string): boolean => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        isDeployed: (result: string): boolean => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         /** Returns the factory's current `FactoryInitMeta`. */
         getInitMeta: (result: string): FactoryInitMeta =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         // Admin (void returns)
         setInitMeta: () => {},
         upgrade: () => {},
         // Ownable
         getOwner: (result: string): string | undefined =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')) ?? undefined,
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')) ?? undefined,
         transferOwnership: () => {},
         acceptOwnership: () => {},
         renounceOwnership: () => {},
@@ -113,7 +113,7 @@ export class FactoryContract extends Contract {
             wasmHash: typeof wasmHash === 'string' ? Buffer.from(wasmHash, format) : wasmHash,
             salt,
             constructorArgs: [Address.fromString(args.owner).toScVal(), initMetaScVal],
-        }).toXDR('base64');
+        }).toXdr('base64');
     }
 
     // ============================================================
@@ -184,7 +184,7 @@ export class FactoryContract extends Contract {
             marketConfigToScVal(config),
             nativeToScVal(vaultName, { type: 'string' }),
             nativeToScVal(vaultSymbol, { type: 'string' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -196,7 +196,7 @@ export class FactoryContract extends Contract {
      * that this factory never deployed decodes to `false` rather than an error.
      */
     isDeployed(marketId: string): string {
-        return this.call('is_deployed', Address.fromString(marketId).toScVal()).toXDR('base64');
+        return this.call('is_deployed', Address.fromString(marketId).toScVal()).toXdr('base64');
     }
 
     // ============================================================
@@ -205,7 +205,7 @@ export class FactoryContract extends Contract {
 
     /** Read the factory's current `FactoryInitMeta`. */
     getInitMeta(): string {
-        return this.call('get_init_meta').toXDR('base64');
+        return this.call('get_init_meta').toXdr('base64');
     }
 
     /**
@@ -213,7 +213,7 @@ export class FactoryContract extends Contract {
      * only). Markets already deployed are unaffected.
      */
     setInitMeta(initMeta: FactoryInitMeta): string {
-        return this.call('set_init_meta', initMetaToScVal(initMeta)).toXDR('base64');
+        return this.call('set_init_meta', initMetaToScVal(initMeta)).toXdr('base64');
     }
 
     /**
@@ -236,7 +236,7 @@ export class FactoryContract extends Contract {
             'upgrade',
             xdr.ScVal.scvBytes(hash),
             Address.fromString(operator).toScVal(),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -245,7 +245,7 @@ export class FactoryContract extends Contract {
 
     /** Get the current owner address, or `undefined` if ownership was renounced. */
     getOwner(): string {
-        return this.call('get_owner').toXDR('base64');
+        return this.call('get_owner').toXdr('base64');
     }
 
     /**
@@ -270,7 +270,7 @@ export class FactoryContract extends Contract {
             'transfer_ownership',
             addr.toScVal(),
             xdr.ScVal.scvU32(liveUntilLedger),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -282,7 +282,7 @@ export class FactoryContract extends Contract {
      * - TransferExpired (2203) if the transfer's `liveUntilLedger` has passed.
      */
     acceptOwnership(): string {
-        return this.call('accept_ownership').toXDR('base64');
+        return this.call('accept_ownership').toXdr('base64');
     }
 
     /**
@@ -294,6 +294,6 @@ export class FactoryContract extends Contract {
      * - OwnershipTransferInProgress (2101) if an unexpired transfer is pending.
      */
     renounceOwnership(): string {
-        return this.call('renounce_ownership').toXDR('base64');
+        return this.call('renounce_ownership').toXdr('base64');
     }
 }

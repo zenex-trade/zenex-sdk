@@ -8,6 +8,7 @@ import {
 import { MarketRouterContract } from '../../src/contracts/router/contract.js';
 import type { Call } from '../../src/contracts/router/types.js';
 import { OrderKind } from '../../src/contracts/market/types.js';
+import { invokeArgsOf, symOf, vecOf } from '../helpers/xdr.js';
 
 // =============================================================================
 // The fee forwarder binding, checked three ways:
@@ -67,14 +68,10 @@ function takeProfitCall(): Call {
 }
 
 function decodeInvoke(operation: string): xdr.InvokeContractArgs {
-    return xdr.Operation.fromXDR(operation, 'base64')
-        .body()
-        .invokeHostFunctionOp()
-        .hostFunction()
-        .invokeContract();
+    return invokeArgsOf(operation);
 }
 
-const hex = (value: { toXDR(format: 'hex'): string }): string => value.toXDR('hex');
+const hex = (value: { toXdr(format: 'hex'): string }): string => value.toXdr('hex');
 
 /** The router calls as the router spec encodes them: an independent `Call` encoding. */
 function nativeCalls(calls: Call[]): { contract: string; func: string; args: xdr.ScVal[] }[] {
@@ -105,13 +102,13 @@ describe('FeeForwarderContract encoding vs the spec encoders', () => {
 
     it('forwardMulticall builds forward over router multicall(calls)', () => {
         const invoke = decodeInvoke(forwarder.forwardMulticall(ROUTER, calls, USER, FEE));
-        expect(Address.fromScAddress(invoke.contractAddress()).toString()).toBe(FORWARDER);
-        expect(invoke.functionName().toString()).toBe('forward');
+        expect(Address.fromScAddress(invoke.contractAddress).toString()).toBe(FORWARDER);
+        expect(invoke.functionName.toString()).toBe('forward');
 
         const routerArgs = MarketRouterContract.spec.funcArgsToScVals('multicall', {
             calls: nativeCalls(calls),
         });
-        expect(invoke.args().map(hex)).toEqual(
+        expect(invoke.args.map(hex)).toEqual(
             specForwardArgs('forward', 'multicall', routerArgs).map(hex),
         );
     });
@@ -123,7 +120,7 @@ describe('FeeForwarderContract encoding vs the spec encoders', () => {
         '%s builds forward_dynamic over router %s(calls, user, keeper, price)',
         (method, target) => {
             const invoke = decodeInvoke(forwarder[method](ROUTER, calls, USER, KEEPER, PRICE, FEE));
-            expect(invoke.functionName().toString()).toBe('forward_dynamic');
+            expect(invoke.functionName.toString()).toBe('forward_dynamic');
 
             const routerArgs = MarketRouterContract.spec.funcArgsToScVals(target, {
                 calls: nativeCalls(calls),
@@ -131,7 +128,7 @@ describe('FeeForwarderContract encoding vs the spec encoders', () => {
                 keeper: KEEPER,
                 price: PRICE,
             });
-            expect(invoke.args().map(hex)).toEqual(
+            expect(invoke.args.map(hex)).toEqual(
                 specForwardArgs('forward_dynamic', target, routerArgs).map(hex),
             );
         },
@@ -139,18 +136,17 @@ describe('FeeForwarderContract encoding vs the spec encoders', () => {
 
     it('target_args is byte-identical to the router call it relays', () => {
         const router = new MarketRouterContract(ROUTER);
-        const relayed = decodeInvoke(
-            forwarder.forwardCreateAndFill(ROUTER, calls, USER, KEEPER, PRICE, FEE),
-        )
-            .args()[6]
-            .vec()!;
-        const direct = decodeInvoke(router.createAndFill(calls, USER, KEEPER, PRICE)).args();
+        const relayed = vecOf(
+            decodeInvoke(forwarder.forwardCreateAndFill(ROUTER, calls, USER, KEEPER, PRICE, FEE))
+                .args[6],
+        );
+        const direct = decodeInvoke(router.createAndFill(calls, USER, KEEPER, PRICE)).args;
         expect(relayed.map(hex)).toEqual(direct.map(hex));
 
-        const relayedBatch = decodeInvoke(forwarder.forwardMulticall(ROUTER, calls, USER, FEE))
-            .args()[6]
-            .vec()!;
-        const directBatch = decodeInvoke(router.multicall(calls)).args();
+        const relayedBatch = vecOf(
+            decodeInvoke(forwarder.forwardMulticall(ROUTER, calls, USER, FEE)).args[6],
+        );
+        const directBatch = decodeInvoke(router.multicall(calls)).args;
         expect(relayedBatch.map(hex)).toEqual(directBatch.map(hex));
     });
 
@@ -169,7 +165,7 @@ describe('FeeForwarderContract encoding vs the spec encoders', () => {
 
     it('every relayed target is an entry point the router spec declares', () => {
         const declared = new Set(
-            MarketRouterContract.spec.funcs().map((func) => func.name().toString()),
+            MarketRouterContract.spec.funcs().map((func) => func.name.toString()),
         );
         const targets = [
             decodeInvoke(forwarder.forwardMulticall(ROUTER, calls, USER, FEE)),
@@ -177,7 +173,7 @@ describe('FeeForwarderContract encoding vs the spec encoders', () => {
             decodeInvoke(
                 forwarder.forwardCreateAndTryFill(ROUTER, calls, USER, KEEPER, PRICE, FEE),
             ),
-        ].map((invoke) => invoke.args()[5].sym().toString());
+        ].map((invoke) => symOf(invoke.args[5]));
         expect(targets).toEqual(['multicall', 'create_and_fill', 'create_and_try_fill']);
         expect(targets.filter((name) => !declared.has(name))).toEqual([]);
     });
@@ -210,7 +206,7 @@ describe('FeeForwarderContract.authorizedArgs (the require_auth_for_args payload
         (target) => {
             const signed = FeeForwarderContract.authorizedArgs(target, ROUTER, calls, FEE);
             expect(signed).toHaveLength(6);
-            expect(signed[5].sym().toString()).toBe(target);
+            expect(symOf(signed[5])).toBe(target);
         },
     );
 
@@ -243,7 +239,7 @@ describe('FeeForwarderContract.authorizedArgs (the require_auth_for_args payload
             ],
         ];
         for (const [operation, target, signsTargetArgs] of cases) {
-            const args = decodeInvoke(operation).args();
+            const args = decodeInvoke(operation).args;
             const slots = signsTargetArgs ? [...SIGNED_SLOTS, 6] : SIGNED_SLOTS;
             expect(slots.map((slot) => hex(args[slot]))).toEqual(
                 FeeForwarderContract.authorizedArgs(target, ROUTER, calls, FEE).map(hex),
@@ -290,9 +286,9 @@ describe('FeeForwarderContract vs the trading frontend relay envelope', () => {
         '%s passes validatePreparedForwarderFunc',
         (mode) => {
             const invoke = decodeInvoke(built[mode]);
-            expect(Address.fromScAddress(invoke.contractAddress()).toString()).toBe(FORWARDER);
-            expect(invoke.functionName().toString()).toBe(forwarderFunction(mode));
-            const args = invoke.args();
+            expect(Address.fromScAddress(invoke.contractAddress).toString()).toBe(FORWARDER);
+            expect(invoke.functionName.toString()).toBe(forwarderFunction(mode));
+            const args = invoke.args;
             expect(args).toHaveLength(9);
             const committed: [number, xdr.ScVal][] = [
                 [0, expected.feeToken],
@@ -305,11 +301,11 @@ describe('FeeForwarderContract vs the trading frontend relay envelope', () => {
             ];
             for (const [slot, value] of committed) expect(hex(args[slot])).toBe(hex(value));
             const targetArgs = args[6];
-            expect(targetArgs.switch().name).toBe('scvVec');
+            expect(targetArgs.type).toBe('scvVec');
             if (mode === 'calls') {
                 expect(hex(targetArgs)).toBe(hex(xdr.ScVal.scvVec([expected.calls])));
             } else {
-                const vec = targetArgs.vec()!;
+                const vec = vecOf(targetArgs);
                 expect(vec).toHaveLength(4);
                 expect(hex(vec[0])).toBe(hex(expected.calls));
                 expect(hex(vec[1])).toBe(hex(expected.user));
@@ -369,8 +365,8 @@ describe('FeeForwarderContract vs the relayer plugin slot table', () => {
         ['try-fill', forwarder.forwardCreateAndTryFill(ROUTER, calls, USER, KEEPER, PRICE, FEE)],
     ] as const)('%s lands every slot where the plugin reads it', (route, operation) => {
         const invoke = decodeInvoke(operation);
-        expect(invoke.functionName().toString()).toBe(ROUTES[route].entry);
-        const args = invoke.args().map((arg) => scValToNative(arg));
+        expect(invoke.functionName.toString()).toBe(ROUTES[route].entry);
+        const args = invoke.args.map((arg) => scValToNative(arg));
         expect(args[FORWARDER_SLOT.feeToken]).toBe(TOKEN);
         expect(args[FORWARDER_SLOT.feeAmount]).toBe(FEE.feeAmount);
         expect(args[FORWARDER_SLOT.maximumFee]).toBe(FEE.maxFeeAmount);
@@ -394,7 +390,7 @@ describe('FeeForwarderContract.parsers', () => {
     const fillResult = xdr.ScVal.scvVec([
         xdr.ScVal.scvU32(3),
         nativeToScVal(9n, { type: 'i128' }),
-    ]).toXDR('base64');
+    ]).toXdr('base64');
 
     it('decodes the router result the forwarder returns unchanged', () => {
         const parsers = FeeForwarderContract.parsers;
@@ -412,7 +408,7 @@ describe('FeeForwarderContract.parsers', () => {
         const rested = xdr.ScVal.scvVec([
             xdr.ScVal.scvU32(3),
             xdr.ScVal.scvError(xdr.ScError.sceContract(741)),
-        ]).toXDR('base64');
+        ]).toXdr('base64');
         expect(FeeForwarderContract.parsers.forwardCreateAndTryFill(rested).at(-1)).toEqual({
             ok: false,
             value: undefined,

@@ -34,6 +34,13 @@ export interface MarketInstanceState {
     owner?: string;
 }
 
+function feedIdBytes(val: xdr.ScVal): Buffer {
+    if (val.type !== 'scvBytes') {
+        throw new TypeError('market FeedId is not a bytes value');
+    }
+    return Buffer.from(val.bytes.toBytes());
+}
+
 /**
  * The lazy keys fall back to `undefined` or a zeroed `AdlState`.
  * @throws {MarketStateError} `MISSING_STATE` unless `Config`, `FeedId`,
@@ -47,7 +54,7 @@ export function parseMarketInstance(instanceVal: xdr.ScVal): MarketInstanceState
 
     return {
         config: parseMarketConfig(scValToNative(storage.require('Config'))),
-        feedId: Buffer.from(storage.require('FeedId').bytes()),
+        feedId: feedIdBytes(storage.require('FeedId')),
         status: Number(scValToNative(storage.require('Status'))) as Status,
         vault: storage.address('Vault'),
         token: storage.address('Token'),

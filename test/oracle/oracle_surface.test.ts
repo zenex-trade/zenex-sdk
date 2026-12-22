@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { xdr, nativeToScVal, scValToNative, Address, StrKey } from '@stellar/stellar-sdk';
 import { OracleContract } from '../../src/contracts/oracle/contract.js';
+import { createArgsOf, invokeArgsOf, nativeArg } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const OWNER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -8,11 +9,10 @@ const VERIFIER = StrKey.encodeContract(Buffer.alloc(32, 3));
 const FEED_ID = Buffer.concat([Buffer.from([0x00, 0x03]), Buffer.alloc(30, 6)]);
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map(nativeArg),
     };
 }
 
@@ -43,12 +43,8 @@ describe('OracleContract surface', () => {
             close_staleness: 120n,
             spread_reduction_factor: 0n,
         });
-        const create = xdr.Operation.fromXDR(op, 'base64')
-            .body()
-            .invokeHostFunctionOp()
-            .hostFunction()
-            .createContractV2();
-        expect(create.constructorArgs().map((a) => scValToNative(a))).toEqual([
+        const create = createArgsOf(op);
+        expect(create.constructorArgs.map((a) => scValToNative(a))).toEqual([
             OWNER,
             VERIFIER,
             15n,
@@ -93,20 +89,20 @@ describe('OracleContract surface', () => {
 
     it('parses results', () => {
         const p = OracleContract.parsers;
-        const pd = p.verifyPrice(priceDataScVal().toXDR('base64'));
+        const pd = p.verifyPrice(priceDataScVal().toXdr('base64'));
         expect(pd.bid).toBe(99n);
         expect(pd.ask).toBe(101n);
         expect(pd.publish_time).toBe(1234n);
 
         expect(p.updateStaleness()).toBeUndefined();
         expect(p.updateSpreadReductionFactor()).toBeUndefined();
-        expect(p.verifier(Address.fromString(VERIFIER).toScVal().toXDR('base64'))).toBe(VERIFIER);
-        expect(p.tradeStaleness(nativeToScVal(10n, { type: 'u64' }).toXDR('base64'))).toBe(10n);
-        expect(p.closeStaleness(nativeToScVal(120n, { type: 'u64' }).toXDR('base64'))).toBe(120n);
-        expect(p.spreadReductionFactor(nativeToScVal(0n, { type: 'i128' }).toXDR('base64'))).toBe(
+        expect(p.verifier(Address.fromString(VERIFIER).toScVal().toXdr('base64'))).toBe(VERIFIER);
+        expect(p.tradeStaleness(nativeToScVal(10n, { type: 'u64' }).toXdr('base64'))).toBe(10n);
+        expect(p.closeStaleness(nativeToScVal(120n, { type: 'u64' }).toXdr('base64'))).toBe(120n);
+        expect(p.spreadReductionFactor(nativeToScVal(0n, { type: 'i128' }).toXdr('base64'))).toBe(
             0n,
         );
-        expect(p.getOwner(Address.fromString(OWNER).toScVal().toXDR('base64'))).toBe(OWNER);
+        expect(p.getOwner(Address.fromString(OWNER).toScVal().toXdr('base64'))).toBe(OWNER);
         expect(p.transferOwnership()).toBeUndefined();
         expect(p.acceptOwnership()).toBeUndefined();
         expect(p.renounceOwnership()).toBeUndefined();

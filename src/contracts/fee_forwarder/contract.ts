@@ -2,7 +2,7 @@ import { feeForwarderSpec } from '../contract_specs.js';
 import { Address, Contract, contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import type { i128, u32 } from '../../index.js';
 import { MarketRouterContract } from '../router/contract.js';
-import { Call, CallOutcome, callToScVal, parseCallOutcome } from '../router/types.js';
+import { Call, CallOutcome, callToScVal, outcomeVec, parseCallOutcome } from '../router/types.js';
 import { Buffer } from 'buffer';
 
 /**
@@ -95,7 +95,7 @@ export class FeeForwarderContract extends Contract {
         forwardMulticall: MarketRouterContract.parsers.multicall,
         forwardCreateAndFill: MarketRouterContract.parsers.createAndFill,
         forwardCreateAndTryFill: (result: string): CallOutcome[] =>
-            (xdr.ScVal.fromXDR(result, 'base64').vec() ?? []).map(parseCallOutcome),
+            outcomeVec(result).map(parseCallOutcome),
     };
 
     /**
@@ -121,7 +121,7 @@ export class FeeForwarderContract extends Contract {
         return this.call(
             'forward',
             ...forwardArgs(router, 'multicall', [callsToScVal(calls)], user, fee),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -168,7 +168,7 @@ export class FeeForwarderContract extends Contract {
                 user,
                 fee,
             ),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -213,7 +213,7 @@ export class FeeForwarderContract extends Contract {
                 user,
                 fee,
             ),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**

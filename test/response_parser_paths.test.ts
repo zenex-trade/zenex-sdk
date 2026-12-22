@@ -30,12 +30,11 @@ function diagnosticError(
     const event = new xdr.DiagnosticEvent({
         inSuccessfulContractCall: false,
         event: new xdr.ContractEvent({
-            ext: new xdr.ExtensionPoint(0),
+            ext: xdr.ExtensionPoint.v0(),
             contractId:
-                contract === null ? null : (StrKey.decodeContract(contract) as unknown as xdr.Hash),
-            type: xdr.ContractEventType.diagnostic(),
-            body: new xdr.ContractEventBody(
-                0,
+                contract === null ? null : new xdr.ContractId(StrKey.decodeContract(contract)),
+            type: xdr.ContractEventType.diagnostic,
+            body: xdr.ContractEventBody.v0(
                 new xdr.ContractEventV0({
                     topics: [xdr.ScVal.scvSymbol('error'), xdr.ScVal.scvError(error)],
                     data,
@@ -43,7 +42,7 @@ function diagnosticError(
             ),
         }),
     });
-    return xdr.DiagnosticEvent.fromXDR(event.toXDR());
+    return xdr.DiagnosticEvent.fromXdr(event.toXdr());
 }
 
 /**
@@ -54,7 +53,7 @@ function diagnosticError(
 function authFailureEvent(code: number): xdr.DiagnosticEvent {
     return diagnosticError(
         null,
-        xdr.ScError.sceAuth(xdr.ScErrorCode.scecInvalidAction()),
+        xdr.ScError.sceAuth(xdr.ScErrorCode.scecInvalidAction),
         xdr.ScVal.scvVec([
             xdr.ScVal.scvString('failed account authentication with error'),
             Address.fromString(ACCOUNT).toScVal(),
@@ -83,17 +82,17 @@ function txFailedResult() {
         ),
     );
     return new xdr.TransactionResult({
-        feeCharged: new xdr.Int64(100),
+        feeCharged: 100n,
         result: xdr.TransactionResultResult.txFailed([operationTrapped]),
-        ext: new xdr.TransactionResultExt(0),
+        ext: xdr.TransactionResultExt.v0(),
     });
 }
 
 function txBadSeqResult() {
     return new xdr.TransactionResult({
-        feeCharged: new xdr.Int64(100),
+        feeCharged: 100n,
         result: xdr.TransactionResultResult.txBadSeq(),
-        ext: new xdr.TransactionResultExt(0),
+        ext: xdr.TransactionResultExt.v0(),
     });
 }
 
@@ -301,9 +300,9 @@ describe('parseError: get-transaction responses', () => {
 
 function txFailedWith(operation: xdr.OperationResult) {
     return new xdr.TransactionResult({
-        feeCharged: new xdr.Int64(100),
+        feeCharged: 100n,
         result: xdr.TransactionResultResult.txFailed([operation]),
-        ext: new xdr.TransactionResultExt(0),
+        ext: xdr.TransactionResultExt.v0(),
     });
 }
 
@@ -382,7 +381,7 @@ describe('parseError: host errors outside any contract', () => {
 
 describe('parseResult', () => {
     const returnValue = nativeToScVal(42n, { type: 'i128' });
-    const parser = (base64Xdr: string) => xdr.ScVal.fromXDR(base64Xdr, 'base64');
+    const parser = (base64Xdr: string) => xdr.ScVal.fromXdr(base64Xdr, 'base64');
 
     it('reads a simulation result', () => {
         const parsed = parseResult({ result: { retval: returnValue } } as never, parser);

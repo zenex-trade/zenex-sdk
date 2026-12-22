@@ -14,12 +14,12 @@ v0.0.2. See [Versioning](#versioning).
 ## Install
 
 ```bash
-npm install @zenex-trade/zenex-sdk @stellar/stellar-sdk@^16
+npm install @zenex-trade/zenex-sdk @stellar/stellar-sdk@^17
 ```
 
-- `@stellar/stellar-sdk` is a peer dependency, `>=16.0.0 <17.0.0`. Version
-  17 changed the XDR API the SDK calls.
-- Node 22 or later, the same floor as stellar-sdk 16.
+- `@stellar/stellar-sdk` is a peer dependency, `>=17.0.0 <18.0.0`. Version
+  17 changed the XDR API the SDK calls, so 16 no longer works.
+- Node 22.12 or later, the same floor as stellar-sdk 17.
 - Browsers need no Node polyfills: the SDK imports `Buffer` from the
   `buffer` package.
 - ESM and CommonJS, each with its own type declarations.
@@ -287,7 +287,7 @@ const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
     networkPassphrase: network.passphrase,
 })
-    .addOperation(xdr.Operation.fromXDR(createOp, 'base64'))
+    .addOperation(xdr.Operation.fromXdr(createOp, 'base64'))
     .setTimeout(60)
     .build();
 
@@ -532,12 +532,15 @@ math it mirrors:
 | SDK | Core contracts ([zenex-contracts](https://github.com/zenex-trade/zenex-contracts)) | Utility contracts (market router, fee forwarder) |
 |---|---|---|
 | 1.0.0 | v1.0.0 | v0.0.2 |
+| 2.0.0 | v1.0.0 | v0.0.2 |
 
 - A contract release that changes an interface, an error code, an event or
   the fill math needs a new SDK release. Until you upgrade, previews can
   disagree with the chain.
 - The SDK takes a new major version when that contract release breaks the
   SDK's own API, and a minor or patch version otherwise.
+- A change of the supported `@stellar/stellar-sdk` major is a new major
+  version too, as in 2.0.0.
 - [CHANGELOG.md](./CHANGELOG.md) lists each release and the contracts it
   binds.
 

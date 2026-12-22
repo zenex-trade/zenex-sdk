@@ -58,7 +58,7 @@ export async function simulateAndParse<T>(
             timebounds: { maxTime: TimeoutInfinite, minTime: 0 },
         },
     )
-        .addOperation(xdr.Operation.fromXDR(operation, 'base64'))
+        .addOperation(xdr.Operation.fromXdr(operation, 'base64'))
         .build();
 
     const simulation = await stellarRpc.simulateTransaction(
@@ -86,7 +86,7 @@ export async function simulateAndParse<T>(
         throw new ZenexError(ZenexErrorCode.UnknownError, 'Simulation failed: no return value');
     }
     return {
-        result: parser(simulation.result.retval.toXDR('base64')),
+        result: parser(simulation.result.retval.toXdr('base64')),
         latestLedger: simulation.latestLedger,
     };
 }

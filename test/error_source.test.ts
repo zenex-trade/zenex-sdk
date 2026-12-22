@@ -133,7 +133,7 @@ describe('parseError decides a shared code from the failed simulation', () => {
                     auth: [],
                 }),
             ),
-        }).toXDR('base64');
+        }).toXdr('base64');
         const network = { rpc: 'https://rpc.invalid', passphrase: 'test' };
         const thrown = await simulateAndParse(network, operation, () => undefined).then(
             () => undefined,
@@ -337,19 +337,26 @@ describe("inferErrorSource reads the host's event log text (synthetic text of th
 
 /** A topic of a diagnostic event as text, or `undefined`. */
 function topic(event: xdr.DiagnosticEvent, index: number): string | undefined {
-    const value = event.event().body().v0().topics()[index];
-    const kind = value?.switch().name;
+    const value = event.event.body.v0.topics[index];
+    const kind = value?.type;
     return kind === 'scvSymbol' || kind === 'scvString' ? String(scValToNative(value)) : undefined;
 }
 
 /** A copy of `event` with one topic replaced by a symbol. */
 function retopic(event: xdr.DiagnosticEvent, index: number, symbol: string): xdr.DiagnosticEvent {
-    const copy = xdr.DiagnosticEvent.fromXDR(event.toXDR());
-    const body = copy.event().body().v0();
-    const topics = body.topics();
+    const inner = event.event;
+    const body = inner.body.v0;
+    const topics = [...body.topics];
     topics[index] = xdr.ScVal.scvSymbol(symbol);
-    body.topics(topics);
-    return copy;
+    return new xdr.DiagnosticEvent({
+        inSuccessfulContractCall: event.inSuccessfulContractCall,
+        event: new xdr.ContractEvent({
+            ext: inner.ext,
+            contractId: inner.contractId,
+            type: inner.type,
+            body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics, data: body.data })),
+        }),
+    });
 }
 
 /**
@@ -359,51 +366,51 @@ function retopic(event: xdr.DiagnosticEvent, index: number, symbol: string): xdr
  */
 function eventLog(events: xdr.DiagnosticEvent[]): string {
     const lines = [...events].reverse().map((diagnostic, index) => {
-        const event = diagnostic.event();
-        const type = event.type().name === 'diagnostic' ? 'Diagnostic' : 'Contract';
-        const label = diagnostic.inSuccessfulContractCall()
+        const event = diagnostic.event;
+        const type = event.type.name === 'diagnostic' ? 'Diagnostic' : 'Contract';
+        const label = diagnostic.inSuccessfulContractCall
             ? `[${type} Event]`
             : `[Failed ${type} Event (not emitted)]`;
-        const id = event.contractId();
+        const id = event.contractId;
         const contract =
             id === null || id === undefined
                 ? ''
-                : `contract:${StrKey.encodeContract(Buffer.from(id as unknown as Uint8Array))}, `;
-        const body = event.body().v0();
-        const topics = body.topics();
+                : `contract:${StrKey.encodeContract(id.toBytes())}, `;
+        const body = event.body.v0;
+        const topics = body.topics;
         const isCall = display(topics[0]) === 'fn_call';
         const shown = topics.map((value, position) =>
-            isCall && position === 1 && value.switch().name === 'scvBytes'
-                ? StrKey.encodeContract(value.bytes())
+            isCall && position === 1 && value.type === 'scvBytes'
+                ? StrKey.encodeContract(value.bytes.toBytes())
                 : display(value),
         );
-        return `   ${index}: ${label} ${contract}topics:[${shown.join(', ')}], data:${display(body.data())}`;
+        return `   ${index}: ${label} ${contract}topics:[${shown.join(', ')}], data:${display(body.data)}`;
     });
     return `\n\nEvent log (newest first):\n${lines.join('\n')}\n`;
 }
 
 /** One value in the host's `display_scval` form. */
 function display(value: xdr.ScVal): string {
-    switch (value.switch().name) {
+    switch (value.type) {
         case 'scvVoid':
             return 'Void';
         case 'scvBytes':
-            return `Bytes(${value.bytes().toString('hex')})`;
+            return `Bytes(${Buffer.from(value.bytes.toBytes()).toString('hex')})`;
         case 'scvString':
-            return `"${value.str().toString()}"`;
+            return `"${value.str.toString()}"`;
         case 'scvSymbol':
-            return value.sym().toString();
+            return value.sym.toString();
         case 'scvVec':
-            return `[${(value.vec() ?? []).map(display).join(', ')}]`;
+            return `[${(value.vec ?? []).map(display).join(', ')}]`;
         case 'scvMap':
-            return `{${(value.map() ?? [])
-                .map((entry) => `${display(entry.key())}: ${display(entry.val())}`)
+            return `{${(value.map ?? [])
+                .map((entry) => `${display(entry.key)}: ${display(entry.val)}`)
                 .join(', ')}}`;
         case 'scvError': {
-            const error = value.error();
-            return error.switch().name === 'sceContract'
-                ? `Error(Contract, #${error.contractCode()})`
-                : `Error(${error.switch().name}, ${String(error.value())})`;
+            const error = value.error;
+            return error.type === 'sceContract'
+                ? `Error(Contract, #${error.contractCode})`
+                : `Error(${error.type}, ${String(error.value)})`;
         }
         default:
             // Booleans, integers and addresses print as their plain value.

@@ -86,7 +86,7 @@ export class VaultContract extends Contract {
                 Address.fromString(args.asset).toScVal(),
                 Address.fromString(args.strategy).toScVal(),
             ],
-        }).toXDR('base64');
+        }).toXdr('base64');
     }
 
     // ============================================================
@@ -95,20 +95,20 @@ export class VaultContract extends Contract {
 
     /** Get total supply of vault shares (share-dec). */
     totalSupply(): string {
-        return this.call('total_supply').toXDR('base64');
+        return this.call('total_supply').toXdr('base64');
     }
 
     /** Get an account's share balance (share-dec). */
     balance(account: Address | string): string {
         const addr = typeof account === 'string' ? Address.fromString(account) : account;
-        return this.call('balance', addr.toScVal()).toXDR('base64');
+        return this.call('balance', addr.toScVal()).toXdr('base64');
     }
 
     /** Get the remaining share allowance (share-dec) `spender` may transfer from `owner`. */
     allowance(owner: Address | string, spender: Address | string): string {
         const ownerAddr = typeof owner === 'string' ? Address.fromString(owner) : owner;
         const spenderAddr = typeof spender === 'string' ? Address.fromString(spender) : spender;
-        return this.call('allowance', ownerAddr.toScVal(), spenderAddr.toScVal()).toXDR('base64');
+        return this.call('allowance', ownerAddr.toScVal(), spenderAddr.toScVal()).toXdr('base64');
     }
 
     /**
@@ -123,7 +123,7 @@ export class VaultContract extends Contract {
             fromAddr.toScVal(),
             toAddr.toScVal(),
             nativeToScVal(amount, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -146,7 +146,7 @@ export class VaultContract extends Contract {
             fromAddr.toScVal(),
             toAddr.toScVal(),
             nativeToScVal(amount, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -169,7 +169,7 @@ export class VaultContract extends Contract {
             spenderAddr.toScVal(),
             nativeToScVal(amount, { type: 'i128' }),
             xdr.ScVal.scvU32(liveUntilLedger),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -177,17 +177,17 @@ export class VaultContract extends Contract {
      * offset of 6.
      */
     decimals(): string {
-        return this.call('decimals').toXDR('base64');
+        return this.call('decimals').toXdr('base64');
     }
 
     /** Get the share token's name. */
     name(): string {
-        return this.call('name').toXDR('base64');
+        return this.call('name').toXdr('base64');
     }
 
     /** Get the share token's symbol. */
     symbol(): string {
-        return this.call('symbol').toXDR('base64');
+        return this.call('symbol').toXdr('base64');
     }
 
     // ============================================================
@@ -196,7 +196,7 @@ export class VaultContract extends Contract {
 
     /** Get the underlying settlement token's address. */
     queryAsset(): string {
-        return this.call('query_asset').toXDR('base64');
+        return this.call('query_asset').toXdr('base64');
     }
 
     /**
@@ -204,7 +204,7 @@ export class VaultContract extends Contract {
      * address authorized to call the strategy mutations.
      */
     getStrategy(): string {
-        return this.call('get_strategy').toXDR('base64');
+        return this.call('get_strategy').toXdr('base64');
     }
 
     /**
@@ -212,7 +212,7 @@ export class VaultContract extends Contract {
      * settlement-token balance, before any pending-PnL mark.
      */
     totalAssets(): string {
-        return this.call('total_assets').toXDR('base64');
+        return this.call('total_assets').toXdr('base64');
     }
 
     /**
@@ -232,7 +232,7 @@ export class VaultContract extends Contract {
             'preview_deposit',
             nativeToScVal(assets, { type: 'i128' }),
             nativeToScVal(netPnl, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -252,7 +252,7 @@ export class VaultContract extends Contract {
             'preview_redeem',
             nativeToScVal(shares, { type: 'i128' }),
             nativeToScVal(netPnl, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -290,7 +290,7 @@ export class VaultContract extends Contract {
             receiverAddr.toScVal(),
             fromAddr.toScVal(),
             nativeToScVal(netPnl, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -324,7 +324,7 @@ export class VaultContract extends Contract {
             receiverAddr.toScVal(),
             ownerAddr.toScVal(),
             nativeToScVal(netPnl, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -335,7 +335,7 @@ export class VaultContract extends Contract {
      *   with `StrategyInvalidAmount` (800) if not positive
      */
     strategyWithdraw(amount: i128): string {
-        return this.call('strategy_withdraw', nativeToScVal(amount, { type: 'i128' })).toXDR(
+        return this.call('strategy_withdraw', nativeToScVal(amount, { type: 'i128' })).toXdr(
             'base64',
         );
     }

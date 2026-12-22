@@ -16,6 +16,7 @@ import {
     marketOrderLedgerKey,
 } from '../../src/contracts/market/keys.js';
 import { tokenBalanceLedgerKey } from '../../src/token.js';
+import { contractDataKey } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const USER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -34,31 +35,31 @@ function unitVariantScVal(variantName: string): xdr.ScVal {
 describe('contract keys: trading DataKey mirror (market/src/storage.rs)', () => {
     it('MarketData (persistent, shared singleton) builds [Symbol("MarketData")]', () => {
         const marketDataKey = marketDataLedgerKey(CONTRACT_ID);
-        expect(marketDataKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(marketDataKey.contractData().key())).toEqual(['MarketData']);
+        expect(contractDataKey(marketDataKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(marketDataKey).key)).toEqual(['MarketData']);
     });
 
     it('PriceCache (price cache) is the TEMPORARY tier and builds [Symbol("PriceCache")]', () => {
         const priceCacheKey = marketPriceCacheLedgerKey(CONTRACT_ID);
-        expect(priceCacheKey.contractData().durability().name).toBe('temporary');
-        expect(decodeKeyVec(priceCacheKey.contractData().key())).toEqual(['PriceCache']);
+        expect(contractDataKey(priceCacheKey).durability.name).toBe('temporary');
+        expect(decodeKeyVec(contractDataKey(priceCacheKey).key)).toEqual(['PriceCache']);
         const contractAddress = Address.fromScAddress(
-            priceCacheKey.contractData().contract(),
+            contractDataKey(priceCacheKey).contract,
         ).toString();
         expect(contractAddress).toBe(CONTRACT_ID);
     });
 
     it('Position(user, is_long) builds [Symbol("Position"), user, bool] for both sides', () => {
         const longPositionKey = marketPositionLedgerKey(CONTRACT_ID, USER, true);
-        expect(longPositionKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(longPositionKey.contractData().key())).toEqual([
+        expect(contractDataKey(longPositionKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(longPositionKey).key)).toEqual([
             'Position',
             USER,
             true,
         ]);
 
         const shortPositionKey = marketPositionLedgerKey(CONTRACT_ID, USER, false);
-        expect(decodeKeyVec(shortPositionKey.contractData().key())).toEqual([
+        expect(decodeKeyVec(contractDataKey(shortPositionKey).key)).toEqual([
             'Position',
             USER,
             false,
@@ -67,26 +68,26 @@ describe('contract keys: trading DataKey mirror (market/src/storage.rs)', () => 
 
     it('VaultOrder(user, id) builds [Symbol("VaultOrder"), user, u32]', () => {
         const vaultOrderKey = marketVaultOrderLedgerKey(CONTRACT_ID, USER, 3);
-        expect(vaultOrderKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(vaultOrderKey.contractData().key())).toEqual(['VaultOrder', USER, 3]);
+        expect(contractDataKey(vaultOrderKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(vaultOrderKey).key)).toEqual(['VaultOrder', USER, 3]);
     });
 
     it('Order(user, id) is the PERSISTENT user tier (escrow-carrying keeper orders)', () => {
         const orderKey = marketOrderLedgerKey(CONTRACT_ID, USER, 7);
-        expect(orderKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(orderKey.contractData().key())).toEqual(['Order', USER, 7]);
+        expect(contractDataKey(orderKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(orderKey).key)).toEqual(['Order', USER, 7]);
     });
 
     it('OrderCounter(user) builds [Symbol("OrderCounter"), user]', () => {
         const orderCounterKey = marketOrderCounterLedgerKey(CONTRACT_ID, USER);
-        expect(orderCounterKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(orderCounterKey.contractData().key())).toEqual(['OrderCounter', USER]);
+        expect(contractDataKey(orderCounterKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(orderCounterKey).key)).toEqual(['OrderCounter', USER]);
     });
 
     it('ClaimableCredit(user) builds [Symbol("ClaimableCredit"), user]', () => {
         const claimableCreditKey = marketClaimableCreditLedgerKey(CONTRACT_ID, USER);
-        expect(claimableCreditKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(claimableCreditKey.contractData().key())).toEqual([
+        expect(contractDataKey(claimableCreditKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(claimableCreditKey).key)).toEqual([
             'ClaimableCredit',
             USER,
         ]);
@@ -95,30 +96,28 @@ describe('contract keys: trading DataKey mirror (market/src/storage.rs)', () => 
     it('persistent keys target the requested contract', () => {
         const orderKey = marketOrderLedgerKey(CONTRACT_ID, USER, 1);
         const contractAddress = Address.fromScAddress(
-            orderKey.contractData().contract(),
+            contractDataKey(orderKey).contract,
         ).toString();
         expect(contractAddress).toBe(CONTRACT_ID);
     });
 
     it('accepts an Address object as the user argument', () => {
         const positionKey = marketPositionLedgerKey(CONTRACT_ID, Address.fromString(USER), true);
-        expect(decodeKeyVec(positionKey.contractData().key())).toEqual(['Position', USER, true]);
+        expect(decodeKeyVec(contractDataKey(positionKey).key)).toEqual(['Position', USER, true]);
     });
 });
 
 describe('contract keys: generic helpers', () => {
     it('temporaryLedgerKey builds a contractData key with temporary durability', () => {
         const key = temporaryLedgerKey(CONTRACT_ID, [xdr.ScVal.scvSymbol('Ephemeral')]);
-        expect(key.contractData().durability().name).toBe('temporary');
-        expect(decodeKeyVec(key.contractData().key())).toEqual(['Ephemeral']);
+        expect(contractDataKey(key).durability.name).toBe('temporary');
+        expect(decodeKeyVec(contractDataKey(key).key)).toEqual(['Ephemeral']);
     });
 
     it('contractInstanceLedgerKey builds the persistent instance key', () => {
         const instanceKey = contractInstanceLedgerKey(CONTRACT_ID);
-        expect(instanceKey.contractData().durability().name).toBe('persistent');
-        expect(instanceKey.contractData().key().switch()).toBe(
-            xdr.ScValType.scvLedgerKeyContractInstance(),
-        );
+        expect(contractDataKey(instanceKey).durability.name).toBe('persistent');
+        expect(contractDataKey(instanceKey).key.type).toBe('scvLedgerKeyContractInstance');
     });
 
     it('enumStorageKeyWithAddress builds [Symbol(variant), address]', () => {
@@ -128,8 +127,8 @@ describe('contract keys: generic helpers', () => {
 
     it('tokenBalanceLedgerKey matches OZ FungibleStorageKey::Balance(Address), persistent', () => {
         const balanceLedgerKey = tokenBalanceLedgerKey(CONTRACT_ID, USER);
-        expect(balanceLedgerKey.contractData().durability().name).toBe('persistent');
-        expect(decodeKeyVec(balanceLedgerKey.contractData().key())).toEqual(['Balance', USER]);
+        expect(contractDataKey(balanceLedgerKey).durability.name).toBe('persistent');
+        expect(decodeKeyVec(contractDataKey(balanceLedgerKey).key)).toEqual(['Balance', USER]);
     });
 });
 

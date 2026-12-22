@@ -150,7 +150,7 @@ const server = new rpc.Server(NETWORK.rpc, NETWORK.opts);
 try {
     const cache = await server.getLedgerEntries(marketPriceCacheLedgerKey(contracts.market));
     if (cache.entries.length > 0) {
-        const value = cache.entries[0].val.contractData().val();
+        const value = cache.entries[0].val.contractData.val;
         const { scValToNative } = await import('@stellar/stellar-sdk');
         const native = scValToNative(value);
         price = { source: 'PriceCache', value: BigInt(native.price ?? native.bid) };

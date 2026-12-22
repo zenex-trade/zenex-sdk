@@ -120,7 +120,7 @@ export function findWasm(stem, wasmDir, hint) {
 async function specEntries(stem, wasmDir, hint) {
     const wasmPath = findWasm(stem, wasmDir, hint);
     const spec = await contract.Spec.fromWasm(readFileSync(wasmPath));
-    return { wasmPath, entries: spec.entries.map((entry) => entry.toXDR('base64')) };
+    return { wasmPath, entries: spec.entries.map((entry) => entry.toXdr('base64')) };
 }
 
 function renderGeneratedModule(generated) {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { xdr, scValToNative, nativeToScVal, StrKey } from '@stellar/stellar-sdk';
 import { OracleContract, OracleConstructorArgs } from '../../src/contracts/oracle/contract.js';
+import { createArgsOf, invokeArgsOf, nativeArg } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const OWNER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -8,11 +9,10 @@ const VERIFIER = StrKey.encodeContract(Buffer.alloc(32, 3));
 const FEED_ID = Buffer.concat([Buffer.from([0x00, 0x03]), Buffer.alloc(30, 7)]);
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map(nativeArg),
     };
 }
 
@@ -48,13 +48,8 @@ describe('OracleContract', () => {
             spread_reduction_factor: 500_000_000_000_000_000n,
         };
         const op = OracleContract.deploy(OWNER, Buffer.alloc(32, 9), args, undefined, 'hex');
-        const decoded = xdr.Operation.fromXDR(op, 'base64');
-        const createContract = decoded
-            .body()
-            .invokeHostFunctionOp()
-            .hostFunction()
-            .createContractV2();
-        const ctorArgs = createContract.constructorArgs();
+        const createContract = createArgsOf(op);
+        const ctorArgs = createContract.constructorArgs;
         const native = ctorArgs.map((a) => scValToNative(a));
         // Order matters: the two u64 windows are adjacent and indistinguishable
         // on the wire, so a swapped pair would deploy an oracle whose fills
@@ -93,7 +88,7 @@ describe('OracleContract', () => {
             entry('bid', nativeToScVal(100n, { type: 'i128' })),
             entry('publish_time', nativeToScVal(1234n, { type: 'u64' })),
         ]);
-        const result = OracleContract.parsers.verifyPrice(priceData.toXDR('base64'));
+        const result = OracleContract.parsers.verifyPrice(priceData.toXdr('base64'));
         expect(result).toEqual({
             ask: 200n,
             bid: 100n,
@@ -103,7 +98,7 @@ describe('OracleContract', () => {
 
     it('contract spec exposes verifier/spread_reduction_factor functions and PriceData has no exponent', () => {
         const spec = OracleContract.spec;
-        const names = spec.funcs().map((f) => f.name().toString());
+        const names = spec.funcs().map((f) => f.name.toString());
         expect(names).toContain('verify_price');
         expect(names).toContain('verifier');
         expect(names).toContain('spread_reduction_factor');
@@ -122,14 +117,13 @@ describe('OracleContract', () => {
 
         const structEntry = spec.entries.find(
             (e) =>
-                e.switch().name === 'scSpecEntryUdtStructV0' &&
-                e.udtStructV0().name().toString() === 'PriceData',
+                e.type === 'scSpecEntryUdtStructV0' &&
+                e.udtStructV0.name.toString() === 'PriceData',
         );
         expect(structEntry).toBeDefined();
-        const fields = structEntry!
-            .udtStructV0()
-            .fields()
-            .map((f) => f.name().toString());
+        const fields = xdr
+            .expectUnionVariant(structEntry!, 'scSpecEntryUdtStructV0')
+            .udtStructV0.fields.map((f) => f.name.toString());
         expect(fields).toEqual(['ask', 'bid', 'publish_time']);
     });
 

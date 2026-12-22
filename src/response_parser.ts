@@ -8,7 +8,6 @@ import {
 import type { ZenexErrorSource } from './errors.js';
 import { callEventsFromLog, sourceOfFailingCall } from './error_source.js';
 import type { CallEvent } from './error_source.js';
-import { Buffer } from 'buffer';
 
 export { ZenexError, ZenexErrorCode, zenexErrorFromCode } from './errors.js';
 
@@ -177,13 +176,13 @@ function accountAuthCode(events: unknown): number | undefined {
         const diagnostics = events as xdr.DiagnosticEvent[];
         // Newest first, as the event log lists them.
         for (let index = diagnostics.length - 1; index >= 0; index--) {
-            const event = diagnostics[index].event();
-            if (event.type().name !== 'diagnostic') continue;
-            const body = event.body().v0();
-            if (text(body.topics()[0]) !== 'error') continue;
+            const event = diagnostics[index].event;
+            if (event.type.name !== 'diagnostic') continue;
+            const body = event.body.v0;
+            if (text(body.topics[0]) !== 'error') continue;
             // The host logs [message, account address, the account's error].
-            const data = body.data();
-            const values = data.switch().name === 'scvVec' ? (data.vec() ?? []) : [];
+            const data = body.data;
+            const values = data.type === 'scvVec' ? (data.vec ?? []) : [];
             if (text(values[0])?.startsWith(ACCOUNT_AUTH_FAILURE) !== true) continue;
             for (const value of values) {
                 const code = contractErrorCode(value);
@@ -228,34 +227,33 @@ function failingSource(code: number, raw: string, events: unknown): ZenexErrorSo
 
 /** The text of a symbol or string value, or `undefined` for another type. */
 function text(value: xdr.ScVal | undefined): string | undefined {
-    const kind = value?.switch().name;
-    if (kind === 'scvSymbol') return value?.sym().toString();
-    if (kind === 'scvString') return value?.str().toString();
+    if (value?.type === 'scvSymbol') return value.sym.toString();
+    if (value?.type === 'scvString') return value.str.toString();
     return undefined;
 }
 
 /** The code of an `Error(Contract, #N)` value, or `undefined` for anything else. */
 function contractErrorCode(value: xdr.ScVal | undefined): number | undefined {
-    if (value?.switch().name !== 'scvError') return undefined;
-    const error = value.error();
-    return error.switch().name === 'sceContract' ? error.contractCode() : undefined;
+    if (value?.type !== 'scvError') return undefined;
+    const error = value.error;
+    return error.type === 'sceContract' ? error.contractCode : undefined;
 }
 
 /** Reduce one diagnostic event to what locating the failing call needs. */
 function callEvent(diagnostic: xdr.DiagnosticEvent): CallEvent {
-    const event = diagnostic.event();
-    if (event.type().name !== 'diagnostic') return { kind: 'other' };
-    const body = event.body().v0();
-    const topics = body.topics();
+    const event = diagnostic.event;
+    if (event.type.name !== 'diagnostic') return { kind: 'other' };
+    const body = event.body.v0;
+    const topics = body.topics;
     const topic = text(topics[0]);
 
     if (topic === 'fn_call') {
         const callee = topics[1];
         const fn = text(topics[2]);
-        if (callee?.switch().name !== 'scvBytes' || fn === undefined) {
+        if (callee?.type !== 'scvBytes' || fn === undefined) {
             return { kind: 'other' };
         }
-        return { kind: 'call', callee: StrKey.encodeContract(callee.bytes()), fn };
+        return { kind: 'call', callee: StrKey.encodeContract(callee.bytes.toBytes()), fn };
     }
     if (topic === 'fn_return') return { kind: 'return' };
     if (topic === 'log') return { kind: 'trap' };
@@ -264,36 +262,35 @@ function callEvent(diagnostic: xdr.DiagnosticEvent): CallEvent {
     const code = contractErrorCode(topics[1]);
     if (code === undefined) return { kind: 'other' };
     // A caller logs a failed call as [message, function, arguments].
-    const data = body.data();
-    const message = data.switch().name === 'scvVec' ? text(data.vec()?.[0]) : undefined;
+    const data = body.data;
+    const message = data.type === 'scvVec' ? text(data.vec?.[0]) : undefined;
     if (message === 'contract call failed') {
         return { kind: 'callFailed', code, caught: false };
     }
     if (message === 'contract try_call failed') {
         return { kind: 'callFailed', code, caught: true };
     }
-    const emitter = event.contractId();
+    const emitter = event.contractId;
     return {
         kind: 'error',
         contract:
             emitter === null || emitter === undefined
                 ? undefined
-                : // The id is 32 raw bytes, whatever the generated type says.
-                  StrKey.encodeContract(Buffer.from(emitter as unknown as Uint8Array)),
+                : StrKey.encodeContract(emitter.toBytes()),
         code,
     };
 }
 
 function fromTransactionResult(result: xdr.TransactionResult): ZenexError {
-    const outcome = result.result();
-    if (outcome.switch().name !== 'txFailed') {
+    const outcome = result.result;
+    if (outcome.type !== 'txFailed') {
         // TransactionResultCode sits 7 above the ZenexErrorCode tx range.
         return (
-            resolve(outcome.switch().value - 7) ??
-            unknown(`Transaction failed: ${outcome.switch().name}`)
+            resolve(xdr.TransactionResultCode[outcome.type].value - 7) ??
+            unknown(`Transaction failed: ${outcome.type}`)
         );
     }
-    const operations = outcome.results();
+    const operations = outcome.results;
     if (operations.length !== 1) {
         return unknown(`Transaction failed with ${operations.length} operation results`);
     }
@@ -301,18 +298,21 @@ function fromTransactionResult(result: xdr.TransactionResult): ZenexError {
 }
 
 function fromOperationResult(operation: xdr.OperationResult): ZenexError {
-    if (operation.switch().name !== 'opInner') {
-        return unknown(`Operation failed: ${operation.switch().name}`);
+    if (operation.type !== 'opInner') {
+        return unknown(`Operation failed: ${operation.type}`);
     }
-    const inner = operation.tr();
-    if (inner.switch().name !== 'invokeHostFunction') {
+    const inner = operation.tr;
+    if (inner.type !== 'invokeHostFunction') {
         // A restore, a TTL extension or a classic operation: its result arm
         // names the failure, but no ZenexErrorCode covers it.
-        const arm = inner.value() as { switch(): { name: string } };
-        return unknown(`Operation failed: ${arm.switch().name}`);
+        const arm = inner.value as { type?: string } | undefined;
+        return unknown(`Operation failed: ${arm?.type ?? inner.type}`);
     }
-    const hostFunction = inner.invokeHostFunctionResult().switch();
-    return resolve(hostFunction.value) ?? unknown(`Operation failed: ${hostFunction.name}`);
+    const hostFunction = inner.invokeHostFunctionResult.type;
+    return (
+        resolve(xdr.InvokeHostFunctionResultCode[hostFunction].value) ??
+        unknown(`Operation failed: ${hostFunction}`)
+    );
 }
 
 /**
@@ -325,9 +325,9 @@ export function parseResult<T>(
     parser: (xdr: string) => T,
 ): T | undefined {
     if ('result' in response && response.result) {
-        return parser(response.result.retval.toXDR('base64'));
+        return parser(response.result.retval.toXdr('base64'));
     } else if ('returnValue' in response && response.returnValue) {
-        return parser(response.returnValue.toXDR('base64'));
+        return parser(response.returnValue.toXdr('base64'));
     } else {
         return undefined;
     }

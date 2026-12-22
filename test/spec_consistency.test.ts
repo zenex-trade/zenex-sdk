@@ -113,7 +113,7 @@ describe('contract spec consistency', () => {
 
         // The class must expose exactly the entries in its generated array —
         // round-tripping through contract.Spec proves every entry is valid XDR.
-        expect(entry.contract.spec.entries.map((specEntry) => specEntry.toXDR('base64'))).toEqual(
+        expect(entry.contract.spec.entries.map((specEntry) => specEntry.toXdr('base64'))).toEqual(
             entry.spec,
         );
     });
@@ -133,7 +133,7 @@ describe('contract spec consistency', () => {
     // builders after the deployed router dropped them.
     it.each(contracts)('$source invokes only entry points its spec declares', (entry) => {
         const source = readFileSync(`${repoRoot}/${entry.source}`, 'utf8');
-        const declared = new Set(entry.contract.spec.funcs().map((func) => func.name().toString()));
+        const declared = new Set(entry.contract.spec.funcs().map((func) => func.name.toString()));
         const named = [...source.matchAll(/this\.call\(\s*(['"`])([a-z0-9_]+)\1/g)];
         const forwarded = source.match(/this\.call\(\s*call\.func\b/g) ?? [];
         const built = [...source.matchAll(/\bfunc:\s*(['"`])([a-z0-9_]+)\1/g)];
