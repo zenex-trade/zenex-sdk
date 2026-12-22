@@ -47,8 +47,8 @@ import type { FactoryDeployEvent } from '../src/contracts/factory/events.js';
 /** The name topic of every event a contract spec declares. */
 function specEventNames(spec: contract.Spec): string[] {
     const names = spec.entries
-        .filter((entry) => entry.switch().name === 'scSpecEntryEventV0')
-        .map((entry) => entry.eventV0().prefixTopics()[0].toString());
+        .filter((entry) => entry.type === 'scSpecEntryEventV0')
+        .map((entry) => entry.eventV0.prefixTopics[0].toString());
     return [...new Set(names)].sort();
 }
 

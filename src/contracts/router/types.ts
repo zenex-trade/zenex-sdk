@@ -101,14 +101,23 @@ export function callToScVal(call: Call): xdr.ScVal {
     ]);
 }
 
+/**
+ * Decode a base64 `Vec` return value into its items.
+ * @throws If the value is not a `Vec`.
+ */
+export function outcomeVec(result: string): xdr.ScVal[] {
+    const value = xdr.ScVal.fromXdr(result, 'base64');
+    if (value.type !== 'scvVec') {
+        throw new TypeError(`expected a vec return value, got ${value.type}`);
+    }
+    return value.vec ?? [];
+}
+
 /** Parse one raw `multicall_try` outcome `ScVal` into a [`CallOutcome`]. */
 export function parseCallOutcome(raw: xdr.ScVal): CallOutcome {
-    if (raw.switch() === xdr.ScValType.scvError()) {
-        const error = raw.error();
-        const code =
-            error.switch() === xdr.ScErrorType.sceContract()
-                ? error.contractCode()
-                : UNTYPED_FAILURE;
+    if (raw.type === 'scvError') {
+        const error = raw.error;
+        const code = error.type === 'sceContract' ? error.contractCode : UNTYPED_FAILURE;
         return { ok: false, value: undefined, error: code };
     }
     return { ok: true, value: scValToNative(raw), error: 0 };

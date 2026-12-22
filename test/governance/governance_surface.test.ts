@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { xdr, nativeToScVal, scValToNative, Address, StrKey } from '@stellar/stellar-sdk';
 import { GovernanceContract } from '../../src/contracts/governance/contract.js';
+import { createArgsOf, invokeArgsOf } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const OWNER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
 const TARGET = StrKey.encodeContract(Buffer.alloc(32, 3));
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map((a) => scValToNative(a)),
     };
 }
 
@@ -23,13 +23,9 @@ describe('GovernanceContract surface', () => {
             owner: OWNER,
             delay: 3600n,
         });
-        const create = xdr.Operation.fromXDR(op, 'base64')
-            .body()
-            .invokeHostFunctionOp()
-            .hostFunction()
-            .createContractV2();
-        expect(scValToNative(create.constructorArgs()[0])).toBe(OWNER);
-        expect(scValToNative(create.constructorArgs()[1])).toBe(3600n);
+        const create = createArgsOf(op);
+        expect(scValToNative(create.constructorArgs[0])).toBe(OWNER);
+        expect(scValToNative(create.constructorArgs[1])).toBe(3600n);
     });
 
     it('builds timelock ops', () => {
@@ -64,14 +60,14 @@ describe('GovernanceContract surface', () => {
 
     it('parses results', () => {
         const p = GovernanceContract.parsers;
-        expect(p.queue(xdr.ScVal.scvU32(7).toXDR('base64'))).toBe(7);
+        expect(p.queue(xdr.ScVal.scvU32(7).toXdr('base64'))).toBe(7);
         expect(p.cancel()).toBeUndefined();
         expect(p.execute()).toBeUndefined();
         expect(p.setStatus()).toBeUndefined();
         expect(p.setDelay()).toBeUndefined();
         expect(p.applyDelay()).toBeUndefined();
-        expect(p.getDelay(nativeToScVal(60n, { type: 'u64' }).toXDR('base64'))).toBe(60n);
-        expect(p.getOwner(Address.fromString(OWNER).toScVal().toXDR('base64'))).toBe(OWNER);
+        expect(p.getDelay(nativeToScVal(60n, { type: 'u64' }).toXdr('base64'))).toBe(60n);
+        expect(p.getOwner(Address.fromString(OWNER).toScVal().toXdr('base64'))).toBe(OWNER);
         expect(p.transferOwnership()).toBeUndefined();
         expect(p.acceptOwnership()).toBeUndefined();
         expect(p.renounceOwnership()).toBeUndefined();
@@ -90,7 +86,7 @@ describe('GovernanceContract surface', () => {
                 key: xdr.ScVal.scvSymbol('unlock_time'),
                 val: nativeToScVal(99n, { type: 'u64' }),
             }),
-        ]).toXDR('base64');
+        ]).toXdr('base64');
         const qc = p.getQueued(queued);
         expect(qc.target).toBe(TARGET);
         expect(qc.fn_name).toBe('set_rate');

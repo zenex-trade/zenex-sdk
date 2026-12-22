@@ -22,7 +22,7 @@ export interface InstanceStorage {
 /**
  * Read a contract's instance storage into an {@link InstanceStorage}.
  *
- * @param instanceVal - The `.val()` of a `ContractDataEntry` whose key is
+ * @param instanceVal - The `val` of a `ContractDataEntry` whose key is
  *   `scvLedgerKeyContractInstance`.
  * @param label - Contract name. Named in every error this call raises.
  * @throws {MarketStateError} `MISSING_STATE` if `instanceVal` is not a
@@ -30,20 +30,20 @@ export interface InstanceStorage {
  *   error when the key is absent.
  */
 export function instanceStorage(instanceVal: xdr.ScVal, label: string): InstanceStorage {
-    if (instanceVal.switch() !== xdr.ScValType.scvContractInstance()) {
+    if (instanceVal.type !== 'scvContractInstance') {
         throw new MarketStateError('MISSING_STATE', `expected a ${label} contract-instance value`);
     }
 
     const entries = new Map<string, xdr.ScVal>();
-    for (const item of instanceVal.instance().storage() ?? []) {
+    for (const item of instanceVal.instance.storage ?? []) {
         let name: string;
         try {
-            name = decodeEntryKey(item.key());
+            name = decodeEntryKey(item.key);
         } catch {
             // Unrecognized key shape. Skipped instead of rejected.
             continue;
         }
-        entries.set(name, item.val());
+        entries.set(name, item.val);
     }
 
     const require = (name: string): xdr.ScVal => {

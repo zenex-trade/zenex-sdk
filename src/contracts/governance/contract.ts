@@ -52,7 +52,7 @@ export class GovernanceContract extends Contract {
     /** Decoders for each method's `simulateTransaction` result. Methods that only emit events parse to nothing. */
     static readonly parsers = {
         // Timelock methods
-        queue: (result: string): u32 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        queue: (result: string): u32 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         cancel: () => {},
         execute: () => {},
         // Admin methods
@@ -60,12 +60,12 @@ export class GovernanceContract extends Contract {
         setDelay: () => {},
         applyDelay: () => {},
         // Getters
-        getDelay: (result: string): u64 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        getDelay: (result: string): u64 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         getQueued: (result: string): QueuedCall =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         // Ownable
         getOwner: (result: string): string | undefined =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')) ?? undefined,
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')) ?? undefined,
         transferOwnership: () => {},
         acceptOwnership: () => {},
         renounceOwnership: () => {},
@@ -91,7 +91,7 @@ export class GovernanceContract extends Contract {
                 Address.fromString(args.owner).toScVal(),
                 nativeToScVal(args.delay, { type: 'u64' }),
             ],
-        }).toXDR('base64');
+        }).toXdr('base64');
     }
 
     /**
@@ -108,7 +108,7 @@ export class GovernanceContract extends Contract {
             Address.fromString(target).toScVal(),
             nativeToScVal(fnName, { type: 'symbol' }),
             xdr.ScVal.scvVec(args),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -118,7 +118,7 @@ export class GovernanceContract extends Contract {
      * cancelled.
      */
     cancel(nonce: u32): string {
-        return this.call('cancel', xdr.ScVal.scvU32(nonce)).toXDR('base64');
+        return this.call('cancel', xdr.ScVal.scvU32(nonce)).toXdr('base64');
     }
 
     /**
@@ -129,7 +129,7 @@ export class GovernanceContract extends Contract {
      * `unlock_time`.
      */
     execute(nonce: u32): string {
-        return this.call('execute', xdr.ScVal.scvU32(nonce)).toXDR('base64');
+        return this.call('execute', xdr.ScVal.scvU32(nonce)).toXdr('base64');
     }
 
     /**
@@ -142,7 +142,7 @@ export class GovernanceContract extends Contract {
             'set_status',
             Address.fromString(target).toScVal(),
             xdr.ScVal.scvU32(status),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -154,7 +154,7 @@ export class GovernanceContract extends Contract {
      *   the call reverts with `GovInvalidDelay` (812).
      */
     setDelay(newDelay: bigint): string {
-        return this.call('set_delay', nativeToScVal(newDelay, { type: 'u64' })).toXDR('base64');
+        return this.call('set_delay', nativeToScVal(newDelay, { type: 'u64' })).toXdr('base64');
     }
 
     /**
@@ -163,12 +163,12 @@ export class GovernanceContract extends Contract {
      * is pending, or `GovNotUnlocked` (811) if called too early.
      */
     applyDelay(): string {
-        return this.call('apply_delay').toXDR('base64');
+        return this.call('apply_delay').toXdr('base64');
     }
 
     /** Get the current owner, or `undefined` if ownership was renounced. */
     getOwner(): string {
-        return this.call('get_owner').toXDR('base64');
+        return this.call('get_owner').toXdr('base64');
     }
 
     /**
@@ -188,7 +188,7 @@ export class GovernanceContract extends Contract {
             'transfer_ownership',
             addr.toScVal(),
             xdr.ScVal.scvU32(liveUntilLedger),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -197,7 +197,7 @@ export class GovernanceContract extends Contract {
      * `TransferExpired` (2203) if the offer's `liveUntilLedger` has passed.
      */
     acceptOwnership(): string {
-        return this.call('accept_ownership').toXDR('base64');
+        return this.call('accept_ownership').toXdr('base64');
     }
 
     /**
@@ -208,12 +208,12 @@ export class GovernanceContract extends Contract {
      * an unexpired ownership transfer is pending.
      */
     renounceOwnership(): string {
-        return this.call('renounce_ownership').toXDR('base64');
+        return this.call('renounce_ownership').toXdr('base64');
     }
 
     /** Get the currently configured timelock delay, in seconds. */
     getDelay(): string {
-        return this.call('get_delay').toXDR('base64');
+        return this.call('get_delay').toXdr('base64');
     }
 
     /**
@@ -221,6 +221,6 @@ export class GovernanceContract extends Contract {
      * the nonce is unknown, already run, or already cancelled.
      */
     getQueued(nonce: u32): string {
-        return this.call('get_queued', xdr.ScVal.scvU32(nonce)).toXDR('base64');
+        return this.call('get_queued', xdr.ScVal.scvU32(nonce)).toXdr('base64');
     }
 }

@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { xdr, scValToNative, StrKey } from '@stellar/stellar-sdk';
+import { scValToNative, StrKey } from '@stellar/stellar-sdk';
 import { GovernanceContract } from '../../src/contracts/governance/contract.js';
+import { invokeArgsOf } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const TARGET = StrKey.encodeContract(Buffer.alloc(32, 2));
 
 function decodeInvoke(op: string) {
-    const body = xdr.Operation.fromXDR(op, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(op);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((a) => scValToNative(a)),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map((a) => scValToNative(a)),
     };
 }
 
@@ -28,7 +28,7 @@ describe('GovernanceContract', () => {
     });
 
     it('contract spec has no upgrade function (matches the extracted v2 governance bindings)', () => {
-        const names = GovernanceContract.spec.funcs().map((f) => f.name().toString());
+        const names = GovernanceContract.spec.funcs().map((f) => f.name.toString());
         expect(names).not.toContain('upgrade');
         expect(names).toContain('queue');
         expect(names).toContain('set_status');

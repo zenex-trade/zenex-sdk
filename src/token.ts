@@ -12,16 +12,13 @@ import { simulateAndParse } from './simulate.js';
  * @returns The balance as a bigint, in the token's own decimals.
  */
 export function parseTokenBalance(val: xdr.ScVal): bigint {
-    if (val.switch() === xdr.ScValType.scvMap()) {
-        const map = val.map();
+    if (val.type === 'scvMap') {
+        const map = val.map;
         if (map) {
             for (const item of map) {
-                const key = item.key();
-                if (
-                    key.switch() === xdr.ScValType.scvSymbol() &&
-                    key.sym().toString() === 'amount'
-                ) {
-                    return scValToBigInt(item.val());
+                const key = item.key;
+                if (key.type === 'scvSymbol' && key.sym.toString() === 'amount') {
+                    return scValToBigInt(item.val);
                 }
             }
         }
@@ -48,7 +45,7 @@ export function tokenBalanceLedgerKey(
         new xdr.LedgerKeyContractData({
             contract: Address.fromString(tokenContractId).toScAddress(),
             key: enumStorageKeyWithAddress('Balance', accountAddress),
-            durability: xdr.ContractDataDurability.persistent(),
+            durability: xdr.ContractDataDurability.persistent,
         }),
     );
 }
@@ -67,7 +64,7 @@ export function tokenBalanceOrZero(val: xdr.ScVal | undefined): bigint {
 function balanceOperation(token: string, holder: string): string {
     return new Contract(token)
         .call('balance', Address.fromString(holder).toScVal())
-        .toXDR('base64');
+        .toXdr('base64');
 }
 
 /**
@@ -86,7 +83,7 @@ export async function loadTokenBalance(
     holder: string,
 ): Promise<bigint> {
     const { result } = await simulateAndParse(network, balanceOperation(token, holder), (retval) =>
-        scValToBigInt(xdr.ScVal.fromXDR(retval, 'base64')),
+        scValToBigInt(xdr.ScVal.fromXdr(retval, 'base64')),
     );
     return result;
 }

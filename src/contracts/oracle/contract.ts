@@ -70,20 +70,20 @@ export class OracleContract extends Contract {
     static readonly parsers = {
         // Price verification
         verifyPrice: (result: string): OraclePriceData =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         // Admin (void returns)
         updateStaleness: () => {},
         updateSpreadReductionFactor: () => {},
         upgrade: () => {},
         // Getters
-        verifier: (result: string): string => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        tradeStaleness: (result: string): u64 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        closeStaleness: (result: string): u64 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        verifier: (result: string): string => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        tradeStaleness: (result: string): u64 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        closeStaleness: (result: string): u64 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         spreadReductionFactor: (result: string): i128 =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         // Ownable
         getOwner: (result: string): string | undefined =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')) ?? undefined,
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')) ?? undefined,
         transferOwnership: () => {},
         acceptOwnership: () => {},
         renounceOwnership: () => {},
@@ -113,7 +113,7 @@ export class OracleContract extends Contract {
                 nativeToScVal(args.close_staleness, { type: 'u64' }),
                 nativeToScVal(args.spread_reduction_factor, { type: 'i128' }),
             ],
-        }).toXDR('base64');
+        }).toXdr('base64');
     }
 
     // ============================================================
@@ -154,7 +154,7 @@ export class OracleContract extends Contract {
             xdr.ScVal.scvBytes(toBuffer(report)),
             feedIdToScVal(feedId),
             xdr.ScVal.scvBool(protective),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -175,7 +175,7 @@ export class OracleContract extends Contract {
             'update_staleness',
             nativeToScVal(tradeStaleness, { type: 'u64' }),
             nativeToScVal(closeStaleness, { type: 'u64' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -190,7 +190,7 @@ export class OracleContract extends Contract {
         return this.call(
             'update_spread_reduction_factor',
             nativeToScVal(spreadReductionFactor, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -215,7 +215,7 @@ export class OracleContract extends Contract {
             'upgrade',
             xdr.ScVal.scvBytes(hash),
             Address.fromString(operator).toScVal(),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -224,7 +224,7 @@ export class OracleContract extends Contract {
 
     /** Get the current owner address, or `undefined` if ownership was renounced. */
     getOwner(): string {
-        return this.call('get_owner').toXDR('base64');
+        return this.call('get_owner').toXdr('base64');
     }
 
     /**
@@ -249,7 +249,7 @@ export class OracleContract extends Contract {
             'transfer_ownership',
             addr.toScVal(),
             xdr.ScVal.scvU32(liveUntilLedger),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -261,7 +261,7 @@ export class OracleContract extends Contract {
      * - TransferExpired (2203) if the transfer's `liveUntilLedger` has passed.
      */
     acceptOwnership(): string {
-        return this.call('accept_ownership').toXDR('base64');
+        return this.call('accept_ownership').toXdr('base64');
     }
 
     /**
@@ -275,7 +275,7 @@ export class OracleContract extends Contract {
      * - OwnershipTransferInProgress (2101) if an unexpired transfer is pending.
      */
     renounceOwnership(): string {
-        return this.call('renounce_ownership').toXDR('base64');
+        return this.call('renounce_ownership').toXdr('base64');
     }
 
     // ============================================================
@@ -284,21 +284,21 @@ export class OracleContract extends Contract {
 
     /** Get the Chainlink Data Streams verifier contract address. */
     verifier(): string {
-        return this.call('verifier').toXDR('base64');
+        return this.call('verifier').toXdr('base64');
     }
 
     /** Get the trade_staleness window used for order fills (seconds). */
     tradeStaleness(): string {
-        return this.call('trade_staleness').toXDR('base64');
+        return this.call('trade_staleness').toXdr('base64');
     }
 
     /** Get the close_staleness window used for gap-closing calls (seconds). */
     closeStaleness(): string {
-        return this.call('close_staleness').toXDR('base64');
+        return this.call('close_staleness').toXdr('base64');
     }
 
     /** Get the current spread reduction factor (SCALAR_18-scaled). */
     spreadReductionFactor(): string {
-        return this.call('spread_reduction_factor').toXDR('base64');
+        return this.call('spread_reduction_factor').toXdr('base64');
     }
 }

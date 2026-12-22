@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { StrKey, scValToNative } from '@stellar/stellar-sdk';
 import { MarketContract } from '../../src/contracts/market/contract.js';
 import { FULL_CLOSE, OrderKind, VaultOrderKind } from '../../src/contracts/market/types.js';
 import type { OrderParams } from '../../src/contracts/router/types.js';
@@ -24,6 +24,7 @@ import {
     previewOrder,
 } from '../../src/trading/order.js';
 import { fixtureMarket, flatPosition, px } from './market_fixture.js';
+import { invokeArgsOf } from '../helpers/xdr.js';
 
 const TRADING = StrKey.encodeContract(Buffer.alloc(32, 1));
 const USER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -43,12 +44,8 @@ function encoded(params: OrderParams): unknown[] {
         params.priceBound,
         params.expiration,
     );
-    const invoke = xdr.Operation.fromXDR(operation, 'base64')
-        .body()
-        .invokeHostFunctionOp()
-        .hostFunction()
-        .invokeContract();
-    return invoke.args().map((arg) => scValToNative(arg));
+    const invoke = invokeArgsOf(operation);
+    return invoke.args.map((arg) => scValToNative(arg));
 }
 
 describe('order intents', () => {

@@ -27,13 +27,13 @@ export interface VaultInstanceState {
 
 /** `Meta` is the OpenZeppelin `Metadata { decimals, name, symbol }` map. */
 function extractMetaDecimals(val: xdr.ScVal): number | undefined {
-    if (val.switch() !== xdr.ScValType.scvMap()) return undefined;
-    const map = val.map();
+    if (val.type !== 'scvMap') return undefined;
+    const map = val.map;
     if (!map) return undefined;
     for (const item of map) {
-        const key = item.key();
-        if (key.switch() === xdr.ScValType.scvSymbol() && key.sym().toString() === 'decimals') {
-            return Number(scValToBigInt(item.val()));
+        const key = item.key;
+        if (key.type === 'scvSymbol' && key.sym.toString() === 'decimals') {
+            return Number(scValToBigInt(item.val));
         }
     }
     return undefined;

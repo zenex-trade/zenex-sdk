@@ -66,10 +66,10 @@ const camel = (name: string) => name.replace(/_([a-z0-9])/g, (_, c: string) => c
 
 function eventLiterals(domain: Domain): { iface: string; enumName: string; literal: string }[] {
     return domain.spec.entries
-        .filter((entry) => entry.switch().name === 'scSpecEntryEventV0')
+        .filter((entry) => entry.type === 'scSpecEntryEventV0')
         .map((entry) => {
-            const event = entry.eventV0();
-            const struct = event.name().toString();
+            const event = entry.eventV0;
+            const struct = event.name.toString();
             const ownable = OWNABLE.has(struct);
             const override = domain.overrides?.[struct];
             const iface = ownable
@@ -78,8 +78,8 @@ function eventLiterals(domain: Domain): { iface: string; enumName: string; liter
             const enumName = ownable ? 'OwnableEventType' : `${domain.prefix}EventType`;
             const member = override?.member ?? struct;
             const fields = [
-                ...event.params().map((param) => {
-                    const wire = param.name().toString();
+                ...event.params.map((param) => {
+                    const wire = param.name.toString();
                     return ownable ? camel(wire) : (domain.renames?.[wire] ?? camel(wire));
                 }),
                 ...(ownable ? [] : (domain.derived?.[struct] ?? [])),

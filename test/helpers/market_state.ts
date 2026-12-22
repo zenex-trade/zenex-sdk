@@ -1,6 +1,7 @@
 import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { SCALAR_18 } from '../../src/math/index.js';
 import { marketConfigToScVal, type MarketConfig } from '../../src/contracts/market/types.js';
+import { contractDataKey } from './xdr.js';
 
 // =============================================================================
 // Test builders for contract-instance / persistent ledger-entry values, shared
@@ -235,17 +236,17 @@ export function balanceMapScVal(amount: bigint): xdr.ScVal {
  * entry); pass an explicit value to model an expired-but-not-yet-evicted one.
  */
 export function ledgerEntryFor(key: xdr.LedgerKey, val: xdr.ScVal, liveUntilLedgerSeq = 1_000_000) {
-    const cd = key.contractData();
+    const cd = contractDataKey(key);
     return {
         lastModifiedLedgerSeq: 1,
         liveUntilLedgerSeq,
         key,
         val: xdr.LedgerEntryData.contractData(
             new xdr.ContractDataEntry({
-                ext: new xdr.ExtensionPoint(0),
-                contract: cd.contract(),
-                key: cd.key(),
-                durability: cd.durability(),
+                ext: xdr.ExtensionPoint.v0(),
+                contract: cd.contract,
+                key: cd.key,
+                durability: cd.durability,
                 val,
             }),
         ),

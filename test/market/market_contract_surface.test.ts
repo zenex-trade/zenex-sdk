@@ -7,6 +7,7 @@ import {
     MarketConfig,
     marketConfigToScVal,
 } from '../../src/contracts/market/types.js';
+import { bytesOf, createArgsOf, invokeArgsOf, nativeArg } from '../helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const USER = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
@@ -21,11 +22,10 @@ const PRICE = Buffer.from('deadbeef', 'hex');
 const FEED_ID = Buffer.concat([Buffer.from([0x00, 0x03]), Buffer.alloc(30, 1)]);
 
 function decodeInvoke(operation: string) {
-    const body = xdr.Operation.fromXDR(operation, 'base64').body().invokeHostFunctionOp();
-    const invoke = body.hostFunction().invokeContract();
+    const invoke = invokeArgsOf(operation);
     return {
-        fn: invoke.functionName().toString(),
-        args: invoke.args().map((arg) => scValToNative(arg)),
+        fn: invoke.functionName.toString(),
+        args: invoke.args.map(nativeArg),
     };
 }
 
@@ -104,12 +104,11 @@ describe('MarketContract full surface', () => {
             config: makeConfig(),
         };
         const opHex = MarketContract.deploy(OWNER, Buffer.alloc(32, 9).toString('hex'), args);
-        const body = xdr.Operation.fromXDR(opHex, 'base64').body().invokeHostFunctionOp();
-        const create = body.hostFunction().createContractV2();
-        expect(create.constructorArgs().length).toBe(7);
-        expect(scValToNative(create.constructorArgs()[0])).toBe(OWNER);
-        expect(scValToNative(create.constructorArgs()[3])).toBe(ORACLE);
-        expect(Buffer.from(create.constructorArgs()[5].bytes())).toEqual(FEED_ID);
+        const create = createArgsOf(opHex);
+        expect(create.constructorArgs.length).toBe(7);
+        expect(scValToNative(create.constructorArgs[0])).toBe(OWNER);
+        expect(scValToNative(create.constructorArgs[3])).toBe(ORACLE);
+        expect(Buffer.from(bytesOf(create.constructorArgs[5]))).toEqual(FEED_ID);
 
         // Buffer wasmHash + salt variant
         const opBuf = MarketContract.deploy(OWNER, Buffer.alloc(32, 9), args, Buffer.alloc(32, 2));
@@ -234,53 +233,53 @@ describe('MarketContract full surface', () => {
         });
 
         it('parses numeric and scalar results', () => {
-            expect(parsers.createOrder(xdr.ScVal.scvU32(4).toXDR('base64'))).toBe(4);
-            expect(parsers.createVaultOrder(xdr.ScVal.scvU32(5).toXDR('base64'))).toBe(5);
-            expect(parsers.cancelOrder(i128(9n).toXDR('base64'))).toBe(9n);
-            expect(parsers.cancelVaultOrder(i128(10n).toXDR('base64'))).toBe(10n);
-            expect(parsers.claimCredit(i128(11n).toXDR('base64'))).toBe(11n);
-            expect(parsers.executeOrder(i128(12n).toXDR('base64'))).toBe(12n);
-            expect(parsers.executeLiquidation(i128(13n).toXDR('base64'))).toBe(13n);
-            expect(parsers.executeAdl(i128(14n).toXDR('base64'))).toBe(14n);
-            expect(parsers.executeVaultOrder(i128(15n).toXDR('base64'))).toBe(15n);
-            expect(parsers.getClaimableCredit(i128(16n).toXDR('base64'))).toBe(16n);
-            expect(parsers.getStatus(xdr.ScVal.scvU32(3).toXDR('base64'))).toBe(3);
-            expect(parsers.getOrderCounter(xdr.ScVal.scvU32(6).toXDR('base64'))).toBe(6);
-            expect(parsers.getToken(Address.fromString(TOKEN).toScVal().toXDR('base64'))).toBe(
+            expect(parsers.createOrder(xdr.ScVal.scvU32(4).toXdr('base64'))).toBe(4);
+            expect(parsers.createVaultOrder(xdr.ScVal.scvU32(5).toXdr('base64'))).toBe(5);
+            expect(parsers.cancelOrder(i128(9n).toXdr('base64'))).toBe(9n);
+            expect(parsers.cancelVaultOrder(i128(10n).toXdr('base64'))).toBe(10n);
+            expect(parsers.claimCredit(i128(11n).toXdr('base64'))).toBe(11n);
+            expect(parsers.executeOrder(i128(12n).toXdr('base64'))).toBe(12n);
+            expect(parsers.executeLiquidation(i128(13n).toXdr('base64'))).toBe(13n);
+            expect(parsers.executeAdl(i128(14n).toXdr('base64'))).toBe(14n);
+            expect(parsers.executeVaultOrder(i128(15n).toXdr('base64'))).toBe(15n);
+            expect(parsers.getClaimableCredit(i128(16n).toXdr('base64'))).toBe(16n);
+            expect(parsers.getStatus(xdr.ScVal.scvU32(3).toXdr('base64'))).toBe(3);
+            expect(parsers.getOrderCounter(xdr.ScVal.scvU32(6).toXdr('base64'))).toBe(6);
+            expect(parsers.getToken(Address.fromString(TOKEN).toScVal().toXdr('base64'))).toBe(
                 TOKEN,
             );
-            expect(parsers.getVault(Address.fromString(VAULT).toScVal().toXDR('base64'))).toBe(
+            expect(parsers.getVault(Address.fromString(VAULT).toScVal().toXdr('base64'))).toBe(
                 VAULT,
             );
             expect(
-                parsers.getTreasury(Address.fromString(TREASURY).toScVal().toXDR('base64')),
+                parsers.getTreasury(Address.fromString(TREASURY).toScVal().toXdr('base64')),
             ).toBe(TREASURY);
-            expect(parsers.getOracle(Address.fromString(ORACLE).toScVal().toXDR('base64'))).toBe(
+            expect(parsers.getOracle(Address.fromString(ORACLE).toScVal().toXdr('base64'))).toBe(
                 ORACLE,
             );
-            expect(parsers.getOwner(Address.fromString(OWNER).toScVal().toXDR('base64'))).toBe(
+            expect(parsers.getOwner(Address.fromString(OWNER).toScVal().toXdr('base64'))).toBe(
                 OWNER,
             );
-            expect(parsers.getOwner(xdr.ScVal.scvVoid().toXDR('base64'))).toBeUndefined();
+            expect(parsers.getOwner(xdr.ScVal.scvVoid().toXdr('base64'))).toBeUndefined();
         });
 
         it('parses the feed bytes and the retirement tuple', () => {
-            const feed = xdr.ScVal.scvBytes(FEED_ID).toXDR('base64');
+            const feed = xdr.ScVal.scvBytes(FEED_ID).toXdr('base64');
             expect(Buffer.from(parsers.getFeed(feed))).toEqual(FEED_ID);
-            const retirement = xdr.ScVal.scvVec([i128(100n), u64(123n)]).toXDR('base64');
+            const retirement = xdr.ScVal.scvVec([i128(100n), u64(123n)]).toXdr('base64');
             expect(parsers.getRetirement(retirement)).toEqual([100n, 123n]);
-            expect(parsers.getRetirement(xdr.ScVal.scvVoid().toXDR('base64'))).toBeUndefined();
+            expect(parsers.getRetirement(xdr.ScVal.scvVoid().toXdr('base64'))).toBeUndefined();
         });
 
         it('parses struct views (AdlState, MarketData, Position)', () => {
             const adl = xdr.ScVal.scvMap([
                 entry('long', xdr.ScVal.scvBool(true)),
                 entry('short', xdr.ScVal.scvBool(false)),
-            ]).toXDR('base64');
+            ]).toXdr('base64');
             expect(parsers.getAdl(adl)).toEqual({ long: true, short: false });
             expect(parsers.updateAdlState(adl)).toEqual({ long: true, short: false });
 
-            const marketData = marketDataScVal().toXDR('base64');
+            const marketData = marketDataScVal().toXdr('base64');
             const parsedMarketData = parsers.getMarketData(marketData);
             expect(parsedMarketData.notional).toEqual({ long: 12n, short: 13n });
             expect(parsedMarketData.fundingRate).toBe(10n);
@@ -301,7 +300,7 @@ describe('MarketContract full surface', () => {
                 entry('priced_at', u64(8n)),
                 entry('tokens', i128(6n)),
                 entry('unlocks_at', u64(7n)),
-            ]).toXDR('base64');
+            ]).toXdr('base64');
             const parsedPosition = parsers.getPosition(position);
             expect(parsedPosition.margin).toBe(2n);
             expect(parsedPosition.lockedNotional).toBe(4n);
@@ -320,7 +319,7 @@ describe('MarketContract full surface', () => {
                 entry('notional', i128(4n)),
                 entry('price_bound', i128(5n)),
                 entry('trigger_price', i128(6n)),
-            ]).toXDR('base64');
+            ]).toXdr('base64');
             const parsedOrder = parsers.getOrder(order);
             expect(parsedOrder.kind).toBe(OrderKind.LimitIncrease);
             expect(parsedOrder.execFee).toBe(7n);
@@ -332,13 +331,13 @@ describe('MarketContract full surface', () => {
                 entry('exec_fee', i128(5n)),
                 entry('kind', xdr.ScVal.scvU32(1)),
                 entry('min_out', i128(3n)),
-            ]).toXDR('base64');
+            ]).toXdr('base64');
             const parsedVaultOrder = parsers.getVaultOrder(vaultOrder);
             expect(parsedVaultOrder.kind).toBe(VaultOrderKind.Redeem);
             expect(parsedVaultOrder.minOut).toBe(3n);
             expect(parsedVaultOrder.execFee).toBe(5n);
 
-            const config = marketConfigToScVal(makeConfig()).toXDR('base64');
+            const config = marketConfigToScVal(makeConfig()).toXdr('base64');
             expect(parsers.getConfig(config)).toEqual(makeConfig());
         });
     });

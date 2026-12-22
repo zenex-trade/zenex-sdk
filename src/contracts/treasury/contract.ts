@@ -31,12 +31,12 @@ export class TreasuryContract extends Contract {
     /** Parsers for each contract method's simulated result (base64 XDR), keyed by JS method name. */
     static readonly parsers = {
         // Treasury methods
-        getRate: (result: string): i128 => scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+        getRate: (result: string): i128 => scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         setRate: () => {},
         withdraw: () => {},
         // Ownable methods
         getOwner: (result: string): string | undefined =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')) ?? undefined,
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')) ?? undefined,
         transferOwnership: () => {},
         acceptOwnership: () => {},
         renounceOwnership: () => {},
@@ -63,7 +63,7 @@ export class TreasuryContract extends Contract {
                 Address.fromString(args.owner).toScVal(),
                 nativeToScVal(args.rate, { type: 'i128' }),
             ],
-        }).toXDR('base64');
+        }).toXdr('base64');
     }
 
     /**
@@ -74,7 +74,7 @@ export class TreasuryContract extends Contract {
      *   `TreasuryInvalidRate` (900).
      */
     setRate(rate: i128): string {
-        return this.call('set_rate', nativeToScVal(rate, { type: 'i128' })).toXDR('base64');
+        return this.call('set_rate', nativeToScVal(rate, { type: 'i128' })).toXdr('base64');
     }
 
     /**
@@ -89,7 +89,7 @@ export class TreasuryContract extends Contract {
             Address.fromString(token).toScVal(),
             Address.fromString(to).toScVal(),
             nativeToScVal(amount, { type: 'i128' }),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     // ============================================================
@@ -98,7 +98,7 @@ export class TreasuryContract extends Contract {
 
     /** Get the current owner address, or `undefined` if ownership was renounced. */
     getOwner(): string {
-        return this.call('get_owner').toXDR('base64');
+        return this.call('get_owner').toXdr('base64');
     }
 
     /**
@@ -123,7 +123,7 @@ export class TreasuryContract extends Contract {
             'transfer_ownership',
             addr.toScVal(),
             xdr.ScVal.scvU32(liveUntilLedger),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -135,7 +135,7 @@ export class TreasuryContract extends Contract {
      * - TransferExpired (2203) if the transfer's `liveUntilLedger` has passed.
      */
     acceptOwnership(): string {
-        return this.call('accept_ownership').toXDR('base64');
+        return this.call('accept_ownership').toXdr('base64');
     }
 
     /**
@@ -148,7 +148,7 @@ export class TreasuryContract extends Contract {
      * - OwnershipTransferInProgress (2101) if an unexpired transfer is pending.
      */
     renounceOwnership(): string {
-        return this.call('renounce_ownership').toXDR('base64');
+        return this.call('renounce_ownership').toXdr('base64');
     }
 
     // ============================================================
@@ -157,6 +157,6 @@ export class TreasuryContract extends Contract {
 
     /** Get the current protocol fee rate (SCALAR_18 fraction, e.g. 1e17 = 10%). */
     getRate(): string {
-        return this.call('get_rate').toXDR('base64');
+        return this.call('get_rate').toXdr('base64');
     }
 }

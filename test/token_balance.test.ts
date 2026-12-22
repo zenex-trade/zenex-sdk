@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { xdr, nativeToScVal, StrKey } from '@stellar/stellar-sdk';
 import { parseTokenBalance, tokenBalanceOrZero, tokenBalanceLedgerKey } from '../src/token.js';
 import { balanceMapScVal } from './helpers/market_state.js';
+import { contractDataKey } from './helpers/xdr.js';
 
 describe('parseTokenBalance', () => {
     it('reads the SAC map amount', () => {
@@ -37,12 +38,12 @@ describe('tokenBalanceLedgerKey', () => {
         const token = StrKey.encodeContract(Buffer.alloc(32, 3));
         const vault = StrKey.encodeContract(Buffer.alloc(32, 2));
         const wallet = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 7));
-        const forVault = tokenBalanceLedgerKey(token, vault).toXDR('base64');
-        const forWallet = tokenBalanceLedgerKey(token, wallet).toXDR('base64');
+        const forVault = tokenBalanceLedgerKey(token, vault).toXdr('base64');
+        const forWallet = tokenBalanceLedgerKey(token, wallet).toXdr('base64');
         expect(forVault).not.toBe(forWallet);
         // Same token contract on both.
-        expect(tokenBalanceLedgerKey(token, vault).contractData().contract().toXDR('base64')).toBe(
-            tokenBalanceLedgerKey(token, wallet).contractData().contract().toXDR('base64'),
+        expect(contractDataKey(tokenBalanceLedgerKey(token, vault)).contract.toXdr('base64')).toBe(
+            contractDataKey(tokenBalanceLedgerKey(token, wallet)).contract.toXdr('base64'),
         );
     });
 });

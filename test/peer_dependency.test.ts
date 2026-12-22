@@ -9,21 +9,16 @@ import { describe, expect, it } from 'vitest';
 //
 // - peerDependency, never a bundled hard dependency: the consumer supplies one
 //   shared instance instead of us shipping a second copy of js-xdr.
-// - floor at >=16.0.0: stellar/js-stellar-base#617 ("Sharing XDR Objects from a
-//   Dependency") made objects from two copies non-interoperable, and was fixed
-//   in v16. The floor is what guarantees the fix is present when a consumer
-//   does end up with two copies -- e.g. anyone also using blend-sdk-js, which
-//   bundles its own stellar-sdk pinned at 16.0.0.
+// - floor at >=17.0.0: v17 rebuilt the XDR API (unions read through `.type`
+//   and properties, enums are singletons), and the SDK calls that API. On
+//   16.x the first ledger read fails.
 //
-// - ceiling below 17: v17 changed the XDR API the SDK calls (`ScVal.switch()`
-//   and the enum constructors such as `ContractDataDurability.persistent()`
-//   are gone), so 17.x breaks the first ledger read. npm installs the latest
-//   major a range admits, so an open range ships a broken install.
+// - ceiling below 18: a new major can change the XDR API again. npm installs
+//   the latest major a range admits, so an open range ships a broken install.
 //
-// Verified interop across separate installs (16.2.0 <-> 16.0.0, both
-// directions, runtime and tsc). Lowering the floor, dropping the ceiling or
-// moving this into `dependencies` silently re-opens a hazard, so each is a
-// failure here.
+// The suite runs clean on 17.0.1 and on 17.5.0. Lowering the floor, dropping
+// the ceiling or moving this into `dependencies` silently re-opens a hazard,
+// so each is a failure here.
 const manifest = JSON.parse(
     readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
 ) as {
@@ -39,18 +34,18 @@ describe('stellar-sdk dependency declaration', () => {
         expect(manifest.dependencies?.[STELLAR_SDK]).toBeUndefined();
     });
 
-    it('floors the peer range at the v16 cross-package XDR fix', () => {
+    it('floors the peer range at the v17 XDR API', () => {
         const range = manifest.peerDependencies?.[STELLAR_SDK] ?? '';
         const match = /^>=\s*(\d+)\./.exec(range);
 
         expect(
             match,
-            `peer range must be a ">=<major>." floor so the v16 XDR fix is guaranteed, got "${range}"`,
+            `peer range must be a ">=<major>." floor at the v17 XDR API, got "${range}"`,
         ).not.toBeNull();
-        expect(Number(match![1])).toBeGreaterThanOrEqual(16);
+        expect(Number(match![1])).toBe(17);
     });
 
-    it('caps the peer range below the v17 XDR API break', () => {
+    it('caps the peer range below the next major', () => {
         const range = manifest.peerDependencies?.[STELLAR_SDK] ?? '';
         const ceiling = /<\s*(\d+)\.0\.0\s*$/.exec(range);
 
@@ -58,6 +53,6 @@ describe('stellar-sdk dependency declaration', () => {
             ceiling,
             `peer range must end in a "<<major>.0.0" ceiling, got "${range}"`,
         ).not.toBeNull();
-        expect(Number(ceiling![1])).toBeLessThanOrEqual(17);
+        expect(Number(ceiling![1])).toBe(18);
     });
 });

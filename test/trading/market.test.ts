@@ -121,9 +121,9 @@ describe('Market.load', () => {
 
         expect(spy).toHaveBeenCalledTimes(2);
         expect(spy.mock.calls[0]).toHaveLength(4);
-        expect(spy.mock.calls[1].map((k) => (k as xdr.LedgerKey).toXDR('base64'))).toEqual([
-            contractInstanceLedgerKey(ORACLE).toXDR('base64'),
-            contractInstanceLedgerKey(TREASURY).toXDR('base64'),
+        expect(spy.mock.calls[1].map((k) => (k as xdr.LedgerKey).toXdr('base64'))).toEqual([
+            contractInstanceLedgerKey(ORACLE).toXdr('base64'),
+            contractInstanceLedgerKey(TREASURY).toXdr('base64'),
         ]);
 
         expect(market.ledger).toBe(4242);
@@ -214,8 +214,8 @@ describe('Market.load', () => {
     it('reads the vault balance through the same key a wallet balance uses', async () => {
         const spy = mockEntries(marketEntries(contracts));
         await Market.load(network, contracts);
-        const sent = spy.mock.calls[0].map((k) => (k as xdr.LedgerKey).toXDR('base64'));
-        expect(sent).toContain(tokenBalanceLedgerKey(TOKEN, VAULT).toXDR('base64'));
+        const sent = spy.mock.calls[0].map((k) => (k as xdr.LedgerKey).toXdr('base64'));
+        expect(sent).toContain(tokenBalanceLedgerKey(TOKEN, VAULT).toXdr('base64'));
     });
 
     it('fails closed on a required entry the RPC omitted', async () => {

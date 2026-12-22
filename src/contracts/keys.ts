@@ -20,23 +20,24 @@ export function enumStorageKeyWithAddress(variant: string, address: string | Add
  * @returns The variant name.
  */
 export function decodeEntryKey(entryKey: xdr.ScVal): string {
-    switch (entryKey.switch()) {
-        case xdr.ScValType.scvVec():
-            const vec = entryKey.vec();
-            if (!vec || !vec.at(0)) {
+    switch (entryKey.type) {
+        case 'scvVec':
+            const head = entryKey.vec?.at(0);
+            if (!head) {
                 throw Error(
                     'Invalid ledger entry key: vec or its first element is null or undefined',
                 );
             }
-            return vec.at(0)!.sym().toString();
-        case xdr.ScValType.scvSymbol():
-            return entryKey.sym().toString();
-        case xdr.ScValType.scvLedgerKeyContractInstance():
+            if (head.type !== 'scvSymbol') {
+                throw Error('Invalid ledger entry key: vec does not start with a symbol');
+            }
+            return head.sym.toString();
+        case 'scvSymbol':
+            return entryKey.sym.toString();
+        case 'scvLedgerKeyContractInstance':
             return 'ContractInstance';
         default:
-            throw Error(
-                `Invalid ledger entry key type: should not contain type ${entryKey.switch()}`,
-            );
+            throw Error(`Invalid ledger entry key type: should not contain type ${entryKey.type}`);
     }
 }
 
@@ -53,7 +54,7 @@ export function contractInstanceLedgerKey(contractId: string): xdr.LedgerKey {
         new xdr.LedgerKeyContractData({
             contract: Address.fromString(contractId).toScAddress(),
             key: xdr.ScVal.scvLedgerKeyContractInstance(),
-            durability: xdr.ContractDataDurability.persistent(),
+            durability: xdr.ContractDataDurability.persistent,
         }),
     );
 }
@@ -71,7 +72,7 @@ export function persistentLedgerKey(contractId: string, keyVec: xdr.ScVal[]): xd
         new xdr.LedgerKeyContractData({
             contract: Address.fromString(contractId).toScAddress(),
             key: xdr.ScVal.scvVec(keyVec),
-            durability: xdr.ContractDataDurability.persistent(),
+            durability: xdr.ContractDataDurability.persistent,
         }),
     );
 }
@@ -89,7 +90,7 @@ export function temporaryLedgerKey(contractId: string, keyVec: xdr.ScVal[]): xdr
         new xdr.LedgerKeyContractData({
             contract: Address.fromString(contractId).toScAddress(),
             key: xdr.ScVal.scvVec(keyVec),
-            durability: xdr.ContractDataDurability.temporary(),
+            durability: xdr.ContractDataDurability.temporary,
         }),
     );
 }

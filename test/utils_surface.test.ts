@@ -18,6 +18,7 @@ import { simulateAndParse } from '../src/simulate.js';
 import { ZenexError, ZenexErrorCode } from '../src/errors.js';
 import { TreasuryContract } from '../src/contracts/treasury/contract.js';
 import { Network } from '../src/index.js';
+import { contractDataKey } from './helpers/xdr.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 1));
 const TOKEN = StrKey.encodeContract(Buffer.alloc(32, 2));
@@ -31,16 +32,16 @@ describe('ledger-keys generic builders', () => {
     it('enumStorageKeyWithAddress accepts string and Address', () => {
         const fromString = enumStorageKeyWithAddress('Balance', USER);
         const fromAddress = enumStorageKeyWithAddress('Balance', Address.fromString(USER));
-        expect(fromString.toXDR('base64')).toBe(fromAddress.toXDR('base64'));
+        expect(fromString.toXdr('base64')).toBe(fromAddress.toXdr('base64'));
         expect(decodeEntryKey(fromString)).toBe('Balance');
     });
 
     it('tokenBalanceLedgerKey builds a persistent contract-data key', () => {
         const key = tokenBalanceLedgerKey(TOKEN, USER);
-        const data = key.contractData();
-        expect(Address.fromScAddress(data.contract()).toString()).toBe(TOKEN);
-        expect(data.durability()).toEqual(xdr.ContractDataDurability.persistent());
-        expect(decodeEntryKey(data.key())).toBe('Balance');
+        const data = contractDataKey(key);
+        expect(Address.fromScAddress(data.contract).toString()).toBe(TOKEN);
+        expect(data.durability).toEqual(xdr.ContractDataDurability.persistent);
+        expect(decodeEntryKey(data.key)).toBe('Balance');
     });
 
     it('decodeEntryKey handles symbol, vec, instance, and rejects others', () => {
@@ -52,7 +53,7 @@ describe('ledger-keys generic builders', () => {
 
     it('contractInstanceLedgerKey targets the instance entry', () => {
         const key = contractInstanceLedgerKey(CONTRACT_ID);
-        expect(decodeEntryKey(key.contractData().key())).toBe('ContractInstance');
+        expect(decodeEntryKey(contractDataKey(key).key)).toBe('ContractInstance');
     });
 });
 

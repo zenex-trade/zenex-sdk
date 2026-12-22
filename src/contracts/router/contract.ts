@@ -6,6 +6,7 @@ import {
     OrderParams,
     callToScVal,
     createOrderCall,
+    outcomeVec,
     parseCallOutcome,
 } from './types.js';
 import { Buffer } from 'buffer';
@@ -37,14 +38,13 @@ export class MarketRouterContract extends Contract {
     static readonly parsers = {
         // --- generic batching ---
         multicall: (result: string): unknown[] =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
-        multicallTry: (result: string): CallOutcome[] =>
-            (xdr.ScVal.fromXDR(result, 'base64').vec() ?? []).map(parseCallOutcome),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
+        multicallTry: (result: string): CallOutcome[] => outcomeVec(result).map(parseCallOutcome),
         // --- create-and-fill flows ---
         createAndFill: (result: string): unknown[] =>
-            scValToNative(xdr.ScVal.fromXDR(result, 'base64')),
+            scValToNative(xdr.ScVal.fromXdr(result, 'base64')),
         createAndTryFill: (result: string): CallOutcome[] =>
-            (xdr.ScVal.fromXDR(result, 'base64').vec() ?? []).map(parseCallOutcome),
+            outcomeVec(result).map(parseCallOutcome),
     };
 
     /**
@@ -56,7 +56,7 @@ export class MarketRouterContract extends Contract {
      * order.
      */
     multicall(calls: Call[]): string {
-        return this.call('multicall', xdr.ScVal.scvVec(calls.map(callToScVal))).toXDR('base64');
+        return this.call('multicall', xdr.ScVal.scvVec(calls.map(callToScVal))).toXdr('base64');
     }
 
     /**
@@ -70,7 +70,7 @@ export class MarketRouterContract extends Contract {
      * contract error code. A non-contract failure reads `UNTYPED_FAILURE`.
      */
     multicallTry(calls: Call[]): string {
-        return this.call('multicall_try', xdr.ScVal.scvVec(calls.map(callToScVal))).toXDR('base64');
+        return this.call('multicall_try', xdr.ScVal.scvVec(calls.map(callToScVal))).toXdr('base64');
     }
 
     /**
@@ -102,7 +102,7 @@ export class MarketRouterContract extends Contract {
             Address.fromString(user).toScVal(),
             Address.fromString(keeper).toScVal(),
             xdr.ScVal.scvBytes(priceBuffer(price)),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /**
@@ -144,7 +144,7 @@ export class MarketRouterContract extends Contract {
             Address.fromString(user).toScVal(),
             Address.fromString(keeper).toScVal(),
             xdr.ScVal.scvBytes(priceBuffer(price)),
-        ).toXDR('base64');
+        ).toXdr('base64');
     }
 
     /** Build a `Call` descriptor for `multicall` or `multicallTry`. */

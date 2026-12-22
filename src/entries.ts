@@ -55,8 +55,8 @@ export interface EntryBatch {
 }
 
 function contractDataValue(data: xdr.LedgerEntryData): xdr.ScVal | undefined {
-    if (data.switch() !== xdr.LedgerEntryType.contractData()) return undefined;
-    return data.contractData().val();
+    if (data.type !== 'contractData') return undefined;
+    return data.contractData.val;
 }
 
 /** Fetch every key in one `getLedgerEntries` round trip. */
@@ -72,7 +72,7 @@ export async function readEntries(
     for (const entry of response.entries) {
         const value = contractDataValue(entry.val);
         if (value === undefined) continue;
-        returned.set(entry.key.toXDR('base64'), {
+        returned.set(entry.key.toXdr('base64'), {
             value,
             liveUntilLedgerSeq: entry.liveUntilLedgerSeq,
         });
@@ -86,7 +86,7 @@ export async function readEntries(
         entry.liveUntilLedgerSeq !== undefined && entry.liveUntilLedgerSeq < ledger;
 
     const at = (key: xdr.LedgerKey, label: string): xdr.ScVal | undefined => {
-        const entry = returned.get(key.toXDR('base64'));
+        const entry = returned.get(key.toXdr('base64'));
         if (!entry) return undefined;
         if (lapsed(entry)) {
             throw new MarketStateError(
@@ -101,7 +101,7 @@ export async function readEntries(
         ledger,
         at,
         entry(key) {
-            const entry = returned.get(key.toXDR('base64'));
+            const entry = returned.get(key.toXdr('base64'));
             return entry && { value: entry.value, archived: lapsed(entry) };
         },
         require(key, label) {

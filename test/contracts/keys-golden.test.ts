@@ -11,6 +11,7 @@ import {
     marketOrderLedgerKey,
 } from '../../src/contracts/market/keys.js';
 import { tokenBalanceLedgerKey } from '../../src/token.js';
+import { contractDataKey } from '../helpers/xdr.js';
 
 // =============================================================================
 // Golden ledger-key encoding tests.
@@ -104,12 +105,12 @@ function expectedContractDataKey(contractId: string, keyScVal: xdr.ScVal): xdr.L
         new xdr.LedgerKeyContractData({
             contract: Address.fromString(contractId).toScAddress(),
             key: keyScVal,
-            durability: xdr.ContractDataDurability.persistent(),
+            durability: xdr.ContractDataDurability.persistent,
         }),
     );
 }
 
-const b64 = (v: { toXDR(f: 'base64'): string }): string => v.toXDR('base64');
+const b64 = (v: { toXdr(f: 'base64'): string }): string => v.toXdr('base64');
 
 describe('golden ledger-key encoding vs @stellar/stellar-sdk spec encoder', () => {
     it('MarketData persistent key matches the spec encoder', () => {
@@ -123,7 +124,7 @@ describe('golden ledger-key encoding vs @stellar/stellar-sdk spec encoder', () =
             new xdr.LedgerKeyContractData({
                 contract: Address.fromString(MARKET).toScAddress(),
                 key: specScVal(dataKey, 'PriceCache'),
-                durability: xdr.ContractDataDurability.temporary(),
+                durability: xdr.ContractDataDurability.temporary,
             }),
         );
         expect(b64(marketPriceCacheLedgerKey(MARKET))).toBe(b64(expected));
@@ -184,11 +185,9 @@ describe('golden ledger-key encoding vs @stellar/stellar-sdk spec encoder', () =
     it('contract-instance keys carry the LedgerKeyContractInstance marker', () => {
         for (const id of [MARKET, VAULT, ASSET]) {
             const key = contractInstanceLedgerKey(id);
-            expect(key.contractData().durability().name).toBe('persistent');
-            expect(key.contractData().key().switch()).toBe(
-                xdr.ScValType.scvLedgerKeyContractInstance(),
-            );
-            expect(Address.fromScAddress(key.contractData().contract()).toString()).toBe(id);
+            expect(contractDataKey(key).durability.name).toBe('persistent');
+            expect(contractDataKey(key).key.type).toBe('scvLedgerKeyContractInstance');
+            expect(Address.fromScAddress(contractDataKey(key).contract).toString()).toBe(id);
         }
     });
 });

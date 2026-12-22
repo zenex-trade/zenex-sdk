@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.0.0
+
+The SDK moves to `@stellar/stellar-sdk` 17. The contracts it binds and its
+own quotes, loaders and bindings are unchanged.
+
+### Requirements
+
+- `@stellar/stellar-sdk` `>=17.0.0 <18.0.0` (peer). Version 16 no longer
+  satisfies the range.
+- Node 22.12 or later, the floor of stellar-sdk 17.
+
+### Breaking
+
+- The `xdr` values the SDK returns and accepts (`xdr.LedgerKey` from the key
+  builders, `Call.args`, the values `parseCallOutcome` and the instance
+  parsers take) are stellar-sdk 17 values: unions read through `.type` and
+  properties instead of `.switch()` and getter calls. See the stellar-sdk
+  [XDR migration guide](https://github.com/stellar/js-stellar-sdk/blob/main/docs/migration/xdr-migration.md).
+- Result parsers that hand a decoded value through unchanged
+  (`MarketRouterContract.parsers.multicall`, `createAndFill`, and the
+  `value` of a `CallOutcome`) return bytes as a `Uint8Array`, as
+  stellar-sdk 17's `scValToNative` does. Version 16 returned a `Buffer`.
+  `Market.feedId`, `MarketInstanceState.feedId` and
+  `MarketContract.parsers.getFeed` still return a `Buffer`.
+- A `multicall_try` or try-fill result that is not a `Vec` throws a
+  `TypeError` naming the type it got.
+
 ## 1.0.0
 
 The initial release of `@zenex-trade/zenex-sdk`: contract bindings,
