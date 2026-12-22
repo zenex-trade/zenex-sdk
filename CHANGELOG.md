@@ -17,7 +17,7 @@ own quotes, loaders and bindings are unchanged.
   builders, `Call.args`, the values `parseCallOutcome` and the instance
   parsers take) are stellar-sdk 17 values: unions read through `.type` and
   properties instead of `.switch()` and getter calls. See the stellar-sdk
-  [XDR migration guide](https://github.com/stellar/js-stellar-sdk/blob/master/docs/migration/xdr-migration.md).
+  [XDR migration guide](https://github.com/stellar/js-stellar-sdk/blob/main/docs/migration/xdr-migration.md).
 - Result parsers that hand a decoded value through unchanged
   (`MarketRouterContract.parsers.multicall`, `createAndFill`, and the
   `value` of a `CallOutcome`) return bytes as a `Uint8Array`, as
